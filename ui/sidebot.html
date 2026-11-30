@@ -4511,7 +4511,7 @@ if(!S.loaded){ refreshState(); }
     } else if(step === 1){
       var hasP = !!(typeof S !== 'undefined' && S.has_pairing);
       var pPath = (typeof S !== 'undefined' && S.pairing_path) ? S.pairing_path : '';
-      var statusTxt = pairMsg || (hasP ? t('pOk') : t('pMissing'));
+      var statusTxt = (hasP && (!pairMsg || pairMsg === t('pBad'))) ? t('pOk') : (pairMsg || (hasP ? t('pOk') : t('pMissing')));
       if(pPath) statusTxt += '<div style="margin-top:6px;font-size:12px;opacity:.7;word-break:break-all">' + pPath + '</div>';
       body.innerHTML = '<div class="ob-badge">🔗</div>'
         + '<h2 class="ob-title">' + t('pTitle') + '</h2>'
@@ -4532,7 +4532,7 @@ if(!S.loaded){ refreshState(); }
           method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({action: act, token: tok})
         }).then(function(r){ return r.json(); }).then(function(d){
-          if(!d || !d.ok || !d.job){ pairMsg = (d && d.text) || t('pBad'); renderOb(); return; }
+          if(!d || !d.ok || !d.job){ pairMsg = (d && d.text) || '❌ Error'; renderOb(); return; }
           var jid = d.job;
           var iv = setInterval(function(){
             fetch('/miniapp-api/status', {
@@ -4560,13 +4560,13 @@ if(!S.loaded){ refreshState(); }
                       renderOb();
                     }).catch(function(){ renderOb(); });
                 }
-                pairMsg = st.text || (st.status === 'done' ? t('pOk') : t('pBad'));
+                pairMsg = st.text || (st.status === 'done' ? t('pOk') : '❌ Error');
                 if(st.status !== 'done' && typeof window.autoCopyErrorLog === 'function') window.autoCopyErrorLog(pairMsg, st.logs);
                 renderOb();
               }
             }).catch(function(){});
           }, 1500);
-        }).catch(function(){ pairMsg = t('pBad'); renderOb(); });
+        }).catch(function(){ pairMsg = '❌ Connection error'; renderOb(); });
       }
       foot.querySelector('#obPairWifi').addEventListener('click', function(){ runPairAction('pair_wifi'); });
       foot.querySelector('#obPickPair').addEventListener('click', function(){ if(pairInput) pairInput.click(); });
