@@ -4550,8 +4550,8 @@ if(!S.loaded){ refreshState(); }
               if(!st) return;
               if(st.ok === false && !st.status){ clearInterval(iv); return; }
               if(st.toggle && typeof handleToggle === 'function') handleToggle(jid, st.toggle, st.toggle_name);
-              if(st.text) {
-                pairMsg = st.text;
+              if(st.text || st.pairing_code) {
+                pairMsg = st.pairing_code ? ('🔑 PIN: ' + st.pairing_code + (st.text ? '\n' + st.text : '')) : st.text;
                 var _c = document.getElementById('obPairCard');
                 if(_c) _c.textContent = pairMsg;
               }

@@ -15,6 +15,7 @@ const FILE: &str = "sidebot.wasm";
 /// its version can be read without starting it (a WebAssembly program
 /// cannot run another).
 pub static MARK: &str = concat!("\0SideBot build ", env!("CARGO_PKG_VERSION"), "\0");
+pub const BUILD_TAG: &str = "2026.11.30.1736";
 
 pub enum Outcome {
     UpToDate,
@@ -89,25 +90,37 @@ fn installed_sha256() -> Option<String> {
     crate::rt::block_in_place(|| std::fs::read(executable()).ok().map(|b| hex::encode(Sha256::digest(&b))))
 }
 
+async fn published_version(http: &crate::http::Client) -> Result<String, String> {
+    let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let ver_url = format!("https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/sidebot.version?t={ts}");
+    let txt = get(http, ver_url).await?.text().await.map_err(|e| e.to_string())?;
+    let v = txt.trim().to_string();
+    if v.is_empty() || v.len() > 64 {
+        return Err("invalid remote version".into());
+    }
+    Ok(v)
+}
+
 /// Whether a build other than this one is published.
 pub async fn newer_available() -> Result<bool, String> {
-    init_running_sha();
-    let (_, want) = published(&crate::store::client()).await?;
-    let current = RUNNING_SHA.get().and_then(|o| o.as_deref()).or_else(|| None);
-    if let Some(cur) = current {
-        return Ok(cur != want.as_str());
-    }
-    Ok(installed_sha256().as_deref() != Some(want.as_str()))
+    let remote = published_version(&crate::store::client()).await?;
+    Ok(remote != BUILD_TAG)
+}
+
+pub async fn newer_version_info() -> Result<(bool, String), String> {
+    let remote = published_version(&crate::store::client()).await?;
+    Ok((remote != BUILD_TAG, remote))
 }
 
 pub async fn download_and_replace(progress: &dyn Fn(String)) -> Result<Outcome, String> {
     let http = crate::http::Client::builder().user_agent(concat!("SideBot/", env!("CARGO_PKG_VERSION")))
         .timeout(std::time::Duration::from_secs(600)).build();
     progress("Checking for a newer build".into());
-    let (url, want) = published(&http).await?;
-    if installed_sha256().as_deref() == Some(want.as_str()) {
+    let remote = published_version(&http).await.unwrap_or_default();
+    if !remote.is_empty() && remote == BUILD_TAG {
         return Ok(Outcome::UpToDate);
     }
+    let (url, want) = published(&http).await?;
     let mut resp = get(&http, url).await?;
     let total = resp.content_length().unwrap_or(0);
     let mut bytes = Vec::with_capacity(total as usize);

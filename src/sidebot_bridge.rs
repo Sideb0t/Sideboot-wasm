@@ -225,6 +225,7 @@ pub fn job_status(app: &App) -> Json {
         "ok": true,
         "status": "running",
         "done": false,
+        "pairing_code": pcode,
         "text": full_text,
         "msg": full_text,
         "pct": pct
@@ -405,21 +406,12 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             json!({ "ok": true, "state": build_state(app) })
         }
         "check_update" => {
-            if crate::update::pending_restart() {
-                return json!({
-                    "ok": true,
-                    "has_update": false,
-                    "needs_restart": true,
-                    "local_version": env!("CARGO_PKG_VERSION"),
-                    "text": "🔄 Оновлення вже завантажене! Введи sidebot у rootshell."
-                });
-            }
-            match crate::update::newer_available().await {
-                Ok(avail) => json!({
+            match crate::update::newer_version_info().await {
+                Ok((avail, remote)) => json!({
                     "ok": true,
                     "has_update": avail,
-                    "local_version": env!("CARGO_PKG_VERSION"),
-                    "remote_version": if avail { "new" } else { env!("CARGO_PKG_VERSION") },
+                    "local_version": crate::update::BUILD_TAG,
+                    "remote_version": remote,
                     "text": if avail { "⬆️ Доступне оновлення!" } else { "✅ Актуальна версія" }
                 }),
                 Err(e) => json!({ "ok": false, "has_update": false, "text": e }),
