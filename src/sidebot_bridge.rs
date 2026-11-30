@@ -166,6 +166,13 @@ pub fn job_status(app: &App) -> Json {
     let err = task["error"].as_str();
     let done = task["done"].as_bool().unwrap_or(false);
     let ask = &task["ask"];
+    let pcode = snap["setup"]["pairing_code"].as_str().unwrap_or("");
+    let base_text = if step.is_empty() { title } else { step };
+    let full_text = if !pcode.is_empty() {
+        format!("{base_text}\nPIN: {pcode}")
+    } else {
+        base_text.to_string()
+    };
 
     if let Some(e) = err {
         return json!({
@@ -173,8 +180,9 @@ pub fn job_status(app: &App) -> Json {
             "status": "error",
             "done": true,
             "error": e,
+            "text": e,
             "msg": e,
-            "log": e
+            "logs": e
         });
     }
     if !ask.is_null() {
@@ -186,6 +194,7 @@ pub fn job_status(app: &App) -> Json {
             "status": "need_2fa",
             "need_2fa": kind == "code",
             "ask_id": ask_id,
+            "text": msg,
             "msg": msg,
             "pct": pct
         });
@@ -195,7 +204,8 @@ pub fn job_status(app: &App) -> Json {
             "ok": true,
             "status": "done",
             "done": true,
-            "msg": if step.is_empty() { title } else { step },
+            "text": full_text,
+            "msg": full_text,
             "pct": 100
         });
     }
@@ -203,7 +213,8 @@ pub fn job_status(app: &App) -> Json {
         "ok": true,
         "status": "running",
         "done": false,
-        "msg": if step.is_empty() { title } else { step },
+        "text": full_text,
+        "msg": full_text,
         "pct": pct
     })
 }
@@ -221,15 +232,15 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         }
         "vpn_check" => {
             match app.check_route().await {
-                Ok(()) => json!({ "ok": true, "vpn": true, "msg": "LocalDevVPN OK" }),
-                Err(e) => json!({ "ok": false, "vpn": false, "error": e, "msg": e }),
+                Ok(()) => json!({ "ok": true, "vpn": true, "text": "✅ Wi-Fi & LocalDevVPN OK" }),
+                Err(e) => json!({ "ok": false, "vpn": false, "error": e, "text": e }),
             }
         }
         "pair_wifi" => {
             app.spawn("Pair", None, move |ap| async move {
                 ap.pair().await
             });
-            json!({ "ok": true, "jid": "1", "async": true })
+            json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
         "detect_udid" => {
             let snap = app.snapshot();
@@ -250,16 +261,16 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 let snap = app.snapshot();
                 if let Some(ask_id) = snap["task"]["ask"]["id"].as_u64() {
                     app.answer(ask_id, Some(code));
-                    return json!({ "ok": true, "jid": "1", "async": true });
+                    return json!({ "ok": true, "job": "1", "jid": "1", "async": true });
                 }
             }
             if email.is_empty() || pass.is_empty() {
-                return json!({ "ok": false, "error": "Email and password required" });
+                return json!({ "ok": false, "error": "Email and password required", "text": "Email and password required" });
             }
             app.spawn("Apple ID", None, move |ap| async move {
                 ap.login(email, pass).await
             });
-            json!({ "ok": true, "jid": "1", "async": true })
+            json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
         "logout_profile" => {
             app.sign_out().await;
@@ -288,20 +299,20 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                     ap.install_local(&p, install::Options::default(), install::Reuse::default()).await
                 }
             });
-            json!({ "ok": true, "jid": "1", "async": true })
+            json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
         "refresh_all" => {
             app.spawn("Refresh All", None, |ap| async move {
                 ap.refresh_all().await
             });
-            json!({ "ok": true, "jid": "1", "async": true })
+            json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
         "refresh" | "reinstall" => {
             let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").to_string();
             app.spawn("Refresh", None, move |ap| async move {
                 ap.refresh_app(&b).await
             });
-            json!({ "ok": true, "jid": "1", "async": true })
+            json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
         "delete_app" => {
             let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").to_string();
@@ -347,17 +358,27 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 Err(e) => json!({ "ok": false, "error": e }),
             }
         }
+        "tool_jit" => {
+            let b = req["bundle"].as_str().or_else(|| req["arg"].as_str()).unwrap_or("").to_string();
+            if b.is_empty() {
+                return json!({ "ok": false, "text": "Bundle ID required" });
+            }
+            match app.enable_jit(&b).await {
+                Ok(m) => json!({ "ok": true, "text": m }),
+                Err(e) => json!({ "ok": false, "text": e }),
+            }
+        }
         "info" => {
             let what = req["what"].as_str().unwrap_or("");
             if what == "tool_jit" {
                 let b = req["bundle"].as_str().or_else(|| req["arg"].as_str()).unwrap_or("").to_string();
                 if b.is_empty() {
-                    return json!({ "ok": false, "error": "Bundle ID required" });
+                    return json!({ "ok": false, "error": "Bundle ID required", "text": "Bundle ID required" });
                 }
                 app.spawn("JIT", None, move |ap| async move {
                     ap.enable_jit(&b).await
                 });
-                return json!({ "ok": true, "jid": "1", "async": true });
+                return json!({ "ok": true, "job": "1", "jid": "1", "async": true });
             }
             json!({ "ok": true, "state": build_state(app) })
         }
