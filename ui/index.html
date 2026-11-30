@@ -4,18 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>SideBot</title>
-<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="sidebot-icon.png" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="sidebot-icon.png">
 <style>
 :root {
+  --brand: #00e5ff; --brand-soft: rgba(0,229,255,.14); --accent: #5ceeff;
+  --bg: #060813; --card: rgba(13,19,40,.72); --raised: rgba(16,24,48,.88); --text: #eef6ff; --muted: rgba(180,210,245,.72); --line: rgba(56,189,248,.28);
+  --good: #22c55e; --warn: #f59e0b; --bad: #ef4444; --chip: rgba(0,229,255,.10);
+  --shadow: 0 0 18px rgba(0,229,255,.14), 0 8px 24px rgba(0,0,0,.42);
+  color-scheme: dark;
+}
+:root[data-theme="sidebot"] body,
+:root:not([data-theme="light"]):not([data-theme="dark"]) body {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(0,229,255,.20), transparent 46%),
+    radial-gradient(circle at 86% 78%, rgba(124,58,237,.22), transparent 50%),
+    #060813;
+  background-attachment: fixed;
+}
+:root[data-theme="sidebot"] .card,
+:root:not([data-theme="light"]):not([data-theme="dark"]) .card {
+  background: rgba(13,19,40,.68);
+  border: 1px solid rgba(56,189,248,.42);
+  box-shadow: 0 0 18px rgba(0,229,255,.16), inset 0 1px 0 rgba(255,255,255,.10), 0 8px 24px rgba(0,0,0,.35);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+:root[data-theme="sidebot"] .btn.primary,
+:root[data-theme="sidebot"] .pill.primary,
+:root:not([data-theme="light"]):not([data-theme="dark"]) .btn.primary,
+:root:not([data-theme="light"]):not([data-theme="dark"]) .pill.primary {
+  background: linear-gradient(135deg, #00d2ff 0%, #6d5dfc 100%);
+  color: #fff; border: 0;
+  box-shadow: 0 4px 18px rgba(0,210,255,.34), inset 0 1px 0 rgba(255,255,255,.28);
+}
+:root[data-theme="sidebot"] .tabs,
+:root:not([data-theme="light"]):not([data-theme="dark"]) .tabs {
+  background: rgba(8,12,28,.88);
+  border-top: 1px solid rgba(56,189,248,.45);
+  box-shadow: 0 0 22px rgba(0,229,255,.22);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+:root[data-theme="sidebot"] .tabs button.on,
+:root:not([data-theme="light"]):not([data-theme="dark"]) .tabs button.on {
+  color: #5ceeff;
+  text-shadow: 0 0 10px rgba(0,229,255,.55);
+}
+.sb-brand {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 12px 5px 6px; border-radius: 999px;
+  font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(135deg, rgba(14,165,233,.28) 0%, rgba(99,102,241,.26) 100%);
+  border: 1px solid rgba(56,189,248,.62);
+  box-shadow: 0 0 16px rgba(56,189,248,.38), inset 0 1px 1px rgba(255,255,255,.4);
+}
+.sb-brand img { width: 22px; height: 22px; border-radius: 6px; display: block; }
+:root[data-theme="light"] {
   --brand: #15337F; --brand-soft: #E4EAF8; --accent: #15337F;
   --bg: #F3F5FA; --card: #FFFFFF; --raised: #FFFFFF; --text: #0E1525; --muted: #5E6779; --line: #E3E7F0;
   --good: #1F9D55; --warn: #B26A00; --bad: #D0342C; --chip: #EEF1F8;
   --shadow: 0 1px 2px rgba(10,27,77,.06), 0 6px 20px rgba(10,27,77,.06);
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0A0F1E; --card: #131A2E; --raised: #182038; --text: #EEF1F8; --muted: #9AA3B8; --line: #263052;
-  --chip: #1F2846; --brand-soft: #1B2A55; --accent: #9DB4FF; --warn: #E8A33D; --shadow: none; color-scheme: dark; } }
+:root[data-theme="light"] .sb-brand { color: #0E1525; background: #E4EAF8; border-color: #C7D4F2; box-shadow: none; }
 :root[data-theme="dark"] {
   --bg: #0A0F1E; --card: #131A2E; --raised: #182038; --text: #EEF1F8; --muted: #9AA3B8; --line: #263052;
   --chip: #1F2846; --brand-soft: #1B2A55; --accent: #9DB4FF; --warn: #E8A33D; --shadow: none; color-scheme: dark; }
@@ -222,9 +273,14 @@ function toast(msg) {
 
 // ---------------------------------------------------------------- helpers
 function applyTheme(t) {
-  t = t || S?.settings?.theme || "system";
-  if (t === "system") document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.setAttribute("data-theme", t);
+  t = t || S?.settings?.theme || "sidebot";
+  if (t === "system") t = "sidebot";
+  document.documentElement.setAttribute("data-theme", t);
+}
+let LANG = localStorage.getItem("sidebot_lang") || "uk";
+function setLang(l) { LANG = l; localStorage.setItem("sidebot_lang", l); render(); }
+function tr(uk, ru, de, en) {
+  return LANG === "ru" ? ru : LANG === "de" ? de : LANG === "en" ? en : uk;
 }
 function iconUrl(u) { return u ? "icon?u=" + encodeURIComponent(u) : ""; }
 function iconHtml(app, big) {
@@ -315,8 +371,9 @@ const POWER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const powerButton = () => `<button class="power" onclick="confirmQuit()" aria-label="Quit SideBot">${POWER}</button>`;
 /** The logo and the title; with buttons, they take the top row (as iOS's toolbars) and the title goes under them. */
 function header(title, extra = "") {
-  return extra ? `<header class="top"><img src="logo.svg" alt=""><div class="grow"></div>${extra}${powerButton()}</header><h1 class="large">${title}</h1>`
-    : `<header class="top"><img src="logo.svg" alt=""><h1>${title}</h1>${powerButton()}</header>`;
+  const brand = `<span class="sb-brand"><img src="sidebot-icon.png" alt="">SIDEBOT</span>`;
+  return extra ? `<header class="top">${brand}<div class="grow"></div>${extra}${powerButton()}</header><h1 class="large">${title}</h1>`
+    : `<header class="top">${brand}<div class="grow"></div>${powerButton()}</header><h1 class="large">${title}</h1>`;
 }
 function toggleRow(id, label, note, on, disabled) {
   return `<div class="row"><div class="grow"><div>${label}</div><div class="muted small">${note}</div></div>
@@ -437,7 +494,7 @@ function featuredView() {
   const present = new Set(C.apps.map(categoryOf));
   const chips = [["", "All"], ...CATEGORIES.filter(([k]) => present.has(k))];
   return `<div class="wrap">
-    ${header("Featured", `<button class="pill quiet" onclick="pickIpa()">Add IPA</button><button class="pill quiet" onclick="openSheet({kind:'sources'})">Sources</button>`)}
+    ${header(tr("Магазин", "Магазин", "Store", "Featured"), `<button class="pill quiet" onclick="pickIpa()">${tr("Додати IPA", "Добавить IPA", "IPA+", "Add IPA")}</button><button class="pill quiet" onclick="openSheet({kind:'sources'})">${tr("Джерела", "Источники", "Quellen", "Sources")}</button>`)}
     <input class="search" type="search" placeholder="Search apps" value="${esc(query)}" oninput="query=this.value;renderList()">
     <div class="cats">${chips.map(([k, l]) => `<button class="cat ${category === k ? "on" : ""}" data-c="${k}" onclick="pickCategory(this.dataset.c)">${l}</button>`).join("")}</div>
     <div id="list">${listHtml()}</div>
@@ -866,7 +923,7 @@ function myAppsView() {
   }).join("");
   const n = (S.updates || []).length + (S.self_update ? 1 : 0);
   return `<div class="wrap">
-    ${header("My Apps", `<button class="pill quiet" onclick="openSheet({kind:'updates'})">Updates${n ? `<span class="badge">${n}</span>` : ""}</button>
+    ${header(tr("Мої додатки", "Мои приложения", "Meine Apps", "My Apps"), `<button class="pill quiet" onclick="openSheet({kind:'updates'})">${tr("Оновлення", "Обновления", "Updates", "Updates")}${n ? `<span class="badge">${n}</span>` : ""}</button>
       ${list.length ? `<button class="pill" onclick="act('refresh_all')">Refresh all</button>` : ""}`)}
     <div class="card">${apps || `<div class="empty">Apps you install from SideBot appear here.<br>${freeTeam() ? "A free Apple ID keeps them for 7 days: refresh them before that." : "Refresh them before they expire."}</div>`}</div>
     ${freeTeam() ? `<div class="small muted" style="text-align:center;margin-bottom:6px">A free Apple ID can have 3 of these apps at a time. SideBot itself runs in rootshell and does not count.</div>` : ""}
@@ -990,7 +1047,7 @@ function optionsView() {
   const anisette = `<div class="row"><button class="link grow" style="padding:0" onclick="openAnisette()">Anisette server</button>
       <div class="muted small ell" style="max-width:55%">${esc(set.anisette ? set.anisette.replace(/^https?:\/\//, "") : "Automatic")}</div></div>`;
   return `<div class="wrap">
-    ${header("Options")}
+    ${header(tr("Налаштування", "Настройки", "Einstellungen", "Options"))}
     <h2>Apple ID</h2>
     <div class="card">${st.signed_in ? `<div class="row"><div class="grow"><div class="ell">${esc(st.email)}</div><div class="muted small">${esc(st.team_name || st.team)}</div></div></div>
       <div class="row"><button class="link" onclick="openCertificates()">Certificates</button></div>
@@ -1007,15 +1064,18 @@ function optionsView() {
       ${toggleRow("remove_extensions", "Remove extensions", "Default for new installs: fewer App IDs, no widgets.", set.remove_extensions)}
       ${toggleRow("increased_memory", "Increased Memory Limit", "Default for new installs.", set.increased_memory)}
     </div>
-    <h2>Appearance</h2>
-    <div class="seg">${seg("system", "System")}${seg("light", "Light")}${seg("dark", "Dark")}</div>
-    <h2>About</h2>
+    <h2>${tr("Мова / Language", "Язык / Language", "Sprache / Language", "Language")}</h2>
+    <div class="seg">${[["uk","🇺🇦 Укр"],["ru","🇷🇺 Рус"],["de","🇩🇪 De"],["en","🇬🇧 En"]].map(([k,v]) =>
+      `<button class="${LANG===k?"on":""}" onclick="setLang('${k}')">${v}</button>`).join("")}</div>
+    <h2>${tr("Тема", "Тема", "Design", "Appearance")}</h2>
+    <div class="seg">${seg("sidebot", "SideBot")}${seg("dark", tr("Темна","Тёмная","Dunkel","Dark"))}${seg("light", tr("Світла","Светлая","Hell","Light"))}</div>
+    <h2>${tr("Про SideBot", "О SideBot", "Über SideBot", "About")}</h2>
     <div class="card">
       <div class="row"><div class="grow">SideBot</div><div class="muted">${esc(S.version)}</div></div>
-      <div class="row"><a class="link" href="https://t.me/+JZvM5URw3rw2N2Yy" target="_blank" rel="noopener">Telegram Community &amp; Updates</a></div>
-      <div class="row"><button class="link" onclick="openSheet({kind:'shortcuts'})">Shortcuts</button></div>
-      <div class="row"><button class="link" onclick="act('update')">Update SideBot</button></div>
-      <div class="row"><button class="link" onclick="showLog()">Log</button></div>
+      <div class="row"><a class="link" href="https://t.me/+JZvM5URw3rw2N2Yy" target="_blank" rel="noopener">${tr("Telegram-спільнота та оновлення", "Telegram-сообщество и обновления", "Telegram-Community & Updates", "Telegram Community & Updates")}</a></div>
+      <div class="row"><button class="link" onclick="openSheet({kind:'shortcuts'})">${tr("Швидкі команди (Shortcuts)", "Быстрые команды (Shortcuts)", "Kurzbefehle (Shortcuts)", "Shortcuts")}</button></div>
+      <div class="row"><button class="link" onclick="act('update')">${tr("Оновити SideBot", "Обновить SideBot", "SideBot aktualisieren", "Update SideBot")}</button></div>
+      <div class="row"><button class="link" onclick="showLog()">${tr("Лог", "Лог", "Protokoll", "Log")}</button></div>
       <div class="row"><button class="link" onclick="confirmClearCache()">Clear cache${mbText(cacheBytes)}</button></div>
       <div class="row"><button class="link bad" onclick="confirmClearIpas()">Clear stored IPAs${mbText(ipaBytes)}</button></div>
       <div class="row"><button class="link bad" onclick="ask({title:'Reset SideBot?', message:'SideBot forgets the Apple ID session, the pairing, sources, settings and its app list, and starts setup again. Apps stay on the device.', ok:'Reset', danger:true, run:reset})">Reset SideBot</button></div>
@@ -1363,7 +1423,7 @@ function render() {
   }
   tabs.hidden = setup;
   const nav = ["featured", "apps", "options"].map((t) =>
-    `<button class="${tab === t ? "on" : ""}" data-t="${t}" onclick="switchTab(this.dataset.t)">${tabIcons[t]}${t === "featured" ? "Featured" : t === "apps" ? "My Apps" : "Options"}</button>`).join("");
+    `<button class="${tab === t ? "on" : ""}" data-t="${t}" onclick="switchTab(this.dataset.t)">${tabIcons[t]}${t === "featured" ? tr("Магазин","Магазин","Store","Featured") : t === "apps" ? tr("Мої додатки","Мои приложения","Meine Apps","My Apps") : tr("Налаштування","Настройки","Optionen","Options")}</button>`).join("");
   if (tabs.dataset.html !== nav) { tabs.innerHTML = nav; tabs.dataset.html = nav; }
   renderSheet();
   loadAppIds();

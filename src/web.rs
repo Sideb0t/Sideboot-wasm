@@ -23,6 +23,7 @@ use crate::rt;
 
 const PAGE: &str = include_str!("../ui/index.html");
 const LOGO: &[u8] = include_bytes!("../assets/sidebot.svg");
+const ICON_PNG: &[u8] = include_bytes!("../assets/sidebot-icon.png");
 /// A request's head must come this soon (browsers open connections ahead
 /// of need and may never use them).
 const HEAD_WAIT: Duration = Duration::from_secs(15);
@@ -202,6 +203,7 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
         }
         ("GET", "/") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()).await,
         ("GET", "/logo.svg") => respond(&mut stream, "200 OK", "image/svg+xml", LOGO).await,
+        ("GET", "/sidebot-icon.png") => respond(&mut stream, "200 OK", "image/png", ICON_PNG).await,
         // Another run's check that this store answers (main.rs).
         ("GET", "/api/ping") => {
             let s = json!({"boot": crate::app::boot_id(), "busy": app.busy()}).to_string();
