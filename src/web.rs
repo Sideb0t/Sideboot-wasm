@@ -201,6 +201,12 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
         used();
         return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
     }
+    if method == "POST" && (route == "/miniapp-upload" || route.starts_with("/miniapp-upload?")) {
+        used();
+        let reply = miniapp_upload(&app, &mut stream, &buf[header_end..], length).await;
+        used();
+        return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
+    }
     if length > 1 << 20 {
         return respond(&mut stream, "413 Too Large", "text/plain", b"").await;
     }
@@ -764,4 +770,72 @@ async fn action(app: &App, r: &Json) -> Json {
         }
         _ => fail(format!("unknown action {name}")),
     }
+}
+
+async fn miniapp_upload(app: &App, stream: &mut TcpStream, first: &[u8], length: usize) -> Json {
+    if length == 0 || length > 300 << 20 {
+        return json!({ "ok": false, "text": "Invalid file size" });
+    }
+    let mut body = first.to_vec();
+    let mut chunk = vec![0u8; 64 * 1024];
+    while body.len() < length {
+        let Ok(n) = read_some(stream, &mut chunk, BODY_WAIT).await else {
+            return json!({ "ok": false, "text": "Upload read timeout" });
+        };
+        if n == 0 {
+            break;
+        }
+        body.extend_from_slice(&chunk[..n]);
+    }
+    let Some(hdr_end) = body.windows(4).position(|w| w == b"\r\n\r\n") else {
+        return json!({ "ok": false, "text": "Invalid multipart upload" });
+    };
+    let head = String::from_utf8_lossy(&body[..hdr_end]);
+    let is_pairing = head.contains(".mobiledevicepairing")
+        || head.contains(".plist")
+        || head.contains("name=\"pairing\"")
+        || head.contains("pairing_file");
+    let first_line_end = body.windows(2).position(|w| w == b"\r\n").unwrap_or(0);
+    let boundary = &body[..first_line_end];
+    let payload_start = hdr_end + 4;
+    let payload_end = if !boundary.is_empty() {
+        let mut marker = Vec::with_capacity(boundary.len() + 2);
+        marker.extend_from_slice(b"\r\n");
+        marker.extend_from_slice(boundary);
+        body[payload_start..]
+            .windows(marker.len())
+            .position(|w| w == marker.as_slice())
+            .map(|i| payload_start + i)
+            .unwrap_or(body.len())
+    } else {
+        body.len()
+    };
+    let file_bytes = &body[payload_start..payload_end];
+    if is_pairing {
+        let p = crate::state::path("pairing");
+        if let Err(e) = crate::state::write_private(&p, file_bytes) {
+            return json!({ "ok": false, "text": format!("Save pairing error: {e}") });
+        }
+        return json!({
+            "ok": true,
+            "text": "✅ Pairing saved",
+            "state": crate::sidebot_bridge::build_state(app)
+        });
+    }
+    let dir = crate::state::path("ipas");
+    let _ = crate::rootshell::files::make_dirs(&dir);
+    let path = dir.join(format!("upload-{}.ipa", hex::encode(rand::random::<[u8; 4]>())));
+    if let Err(e) = std::fs::write(&path, file_bytes) {
+        return json!({ "ok": false, "text": format!("Save IPA error: {e}") });
+    }
+    let p = path.to_string_lossy().to_string();
+    app.spawn("Install IPA", None, move |ap| async move {
+        ap.install_local(&p, crate::install::Options::default(), crate::install::Reuse::default()).await
+    });
+    json!({
+        "ok": true,
+        "job": "1",
+        "jid": "1",
+        "text": "⏳ Installing IPA..."
+    })
 }

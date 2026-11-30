@@ -413,6 +413,79 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 Err(e) => json!({ "ok": false, "error": e }),
             }
         }
+        "resign" => {
+            let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").to_string();
+            app.spawn("Resign", None, move |ap| async move {
+                ap.sign_again(&b).await
+            });
+            json!({ "ok": true, "job": "1", "jid": "1", "async": true })
+        }
+        "cert_remove" => {
+            let serial = req["serial"].as_str().unwrap_or("");
+            match app.revoke_certificate(serial).await {
+                Ok(m) => json!({ "ok": true, "text": m, "state": build_state(app) }),
+                Err(e) => json!({ "ok": false, "error": e, "text": e }),
+            }
+        }
+        "pairing_delete" => {
+            let _ = std::fs::remove_file(state::path("pairing"));
+            json!({ "ok": true, "state": build_state(app) })
+        }
+        "list_programs" | "search_programs" => {
+            let q = req["q"].as_str().unwrap_or("").to_lowercase();
+            let cat = app.catalog();
+            let mut list = Vec::new();
+            if let Some(arr) = cat["apps"].as_array() {
+                for a in arr {
+                    let name = a["name"].as_str().unwrap_or("");
+                    let bid = a["bundle_id"].as_str().unwrap_or("");
+                    if !q.is_empty() && !name.to_lowercase().contains(&q) && !bid.to_lowercase().contains(&q) {
+                        continue;
+                    }
+                    list.push(a.clone());
+                }
+            }
+            json!({ "ok": true, "programs": list, "apps": list })
+        }
+        "set_auto" | "toggle_autorefresh" | "set_ext" | "set_ask_signopts" | "sign_opts_set" | "set_cell" | "set_ntfy" => {
+            let mut s = state::settings();
+            if let Some(v) = req.get("on") { s[act] = v.clone(); }
+            if let Some(v) = req.get("days") { s["auto_days"] = v.clone(); }
+            if let Some(v) = req.get("hours") { s["auto_hours"] = v.clone(); }
+            if let Some(v) = req.get("mins") { s["auto_mins"] = v.clone(); }
+            if let Some(v) = req.get("remove_extensions") { s["remove_extensions"] = v.clone(); }
+            if let Some(v) = req.get("increased_memory") { s["increased_memory"] = v.clone(); }
+            let _ = state::save_settings(&s);
+            json!({ "ok": true, "state": build_state(app) })
+        }
+        "sign_opts_get" => {
+            let s = state::settings();
+            json!({
+                "ok": true,
+                "remove_extensions": s["remove_extensions"].as_bool().unwrap_or(false),
+                "increased_memory": s["increased_memory"].as_bool().unwrap_or(false)
+            })
+        }
+        "tool_diag" => {
+            let snap = app.snapshot();
+            let udid = snap["setup"]["udid"].as_str().unwrap_or("—");
+            let paired = snap["setup"]["paired"].as_bool().unwrap_or(false);
+            let vpn = app.check_route().await.is_ok();
+            json!({ "ok": true, "text": format!("UDID: {udid}\nPaired: {paired}\nRoute/VPN: {vpn}") })
+        }
+        "tool_devmode" => {
+            match app.device().await {
+                Ok(_) => json!({ "ok": true, "text": "✅ Device tunnel active & Developer Mode OK" }),
+                Err(e) => json!({ "ok": false, "text": e }),
+            }
+        }
+        "tool_syslog" | "tool_crashes" => {
+            let rep = crate::doctor::report(false).await;
+            json!({ "ok": true, "text": rep })
+        }
+        "tool_screenshot" | "tool_location" => {
+            json!({ "ok": false, "text": "Not supported in rootshell WASI sandbox" })
+        }
         _ => json!({ "ok": true, "state": build_state(app) }),
     }
 }
