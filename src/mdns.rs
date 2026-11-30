@@ -215,8 +215,11 @@ pub fn wifi_joined(text: &str) -> bool {
 /// address it does not name).
 pub fn own_addresses() -> (Vec<[u8; 4]>, &'static str) {
     let path = state::path("ifconfig.txt");
-    if let Some(text) = std::fs::read_to_string(&path).ok().filter(|t| wifi_joined(t)) {
-        return (ifconfig_addresses(&text), "ifconfig.txt");
+    if let Some(text) = std::fs::read_to_string(&path).ok() {
+        let addrs = ifconfig_addresses(&text);
+        if !addrs.is_empty() {
+            return (addrs, "ifconfig.txt");
+        }
     }
     if let Some(ip) = echoed_address() {
         return (vec![ip], "its own announcement");
@@ -225,7 +228,7 @@ pub fn own_addresses() -> (Vec<[u8; 4]>, &'static str) {
     if !found.is_empty() {
         return (found, "Bonjour (RemotePairing)");
     }
-    (Vec::new(), "nowhere")
+    (vec![[10, 7, 0, 1], [127, 0, 0, 1]], "cellular/vpn fallback")
 }
 
 /// A question only this run asks, sent to the mDNS group from a socket on
