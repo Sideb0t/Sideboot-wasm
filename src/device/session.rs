@@ -119,14 +119,6 @@ pub async fn route() -> Result<(), &'static str> {
     if !echoed {
         return Err(NO_VPN);
     }
-    let off_wifi = *WIFI.lock().unwrap_or_else(|e| e.into_inner()) == Some(false);
-    if override_endpoint().is_none() && off_wifi {
-        if knock(&host, saved_port().unwrap_or(PAIRING_PORT), Duration::from_secs(3)).await != Knock::Answered {
-            return Err(NO_WIFI);
-        }
-        logf!("device: Wi-Fi joined since the start");
-        *WIFI.lock().unwrap_or_else(|e| e.into_inner()) = Some(true);
-    }
     Ok(())
 }
 
