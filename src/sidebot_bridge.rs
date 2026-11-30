@@ -165,11 +165,11 @@ pub fn job_status(app: &App) -> Json {
     let pct = task["pct"].as_u64().unwrap_or(0);
     let err = task["error"].as_str();
     let done = task["done"].as_bool().unwrap_or(false);
-    let ask = &task["ask"];
-    let pcode = snap["setup"]["pairing_code"].as_str().unwrap_or("");
+    let ask = &snap["question"];
+    let pcode = snap["pairing_code"].as_str().unwrap_or("");
     let base_text = if step.is_empty() { title } else { step };
     let full_text = if !pcode.is_empty() {
-        format!("{base_text}\nPIN: {pcode}")
+        format!("{base_text}\n🔑 PIN: {pcode}")
     } else {
         base_text.to_string()
     };
@@ -277,7 +277,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             let code = req["code"].as_str().unwrap_or("").to_string();
             if !code.is_empty() {
                 let snap = app.snapshot();
-                if let Some(ask_id) = snap["task"]["ask"]["id"].as_u64() {
+                if let Some(ask_id) = snap["question"]["id"].as_u64() {
                     app.answer(ask_id, Some(code));
                     return json!({ "ok": true, "job": "1", "jid": "1", "async": true });
                 }
