@@ -39,6 +39,7 @@ sidebot --version";
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let _ = crate::rootshell::files::make_dirs(&state::home());
+    update::init_running_sha();
     // A panic ends the program (WebAssembly cannot unwind): its words go to
     // the log first, for Options › Log after the next start.
     let default_hook = std::panic::take_hook();

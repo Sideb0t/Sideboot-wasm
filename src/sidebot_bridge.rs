@@ -405,10 +405,20 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             json!({ "ok": true, "state": build_state(app) })
         }
         "check_update" => {
+            if crate::update::pending_restart() {
+                return json!({
+                    "ok": true,
+                    "has_update": false,
+                    "needs_restart": true,
+                    "local_version": env!("CARGO_PKG_VERSION"),
+                    "text": "🔄 Оновлення вже завантажене! Введи sidebot у rootshell."
+                });
+            }
             match crate::update::newer_available().await {
                 Ok(avail) => json!({
                     "ok": true,
                     "has_update": avail,
+                    "local_version": env!("CARGO_PKG_VERSION"),
                     "remote_version": if avail { "new" } else { env!("CARGO_PKG_VERSION") },
                     "text": if avail { "⬆️ Доступне оновлення!" } else { "✅ Актуальна версія" }
                 }),
@@ -418,9 +428,23 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         "apply_update" => {
             match crate::update::download_and_replace(&|_| {}).await {
                 Ok(crate::update::Outcome::Updated(v)) => {
-                    json!({ "ok": true, "version": v, "text": "✅ Оновлено! Перезапусти sidebot у rootshell" })
+                    crate::rt::spawn(async {
+                        crate::rt::time::sleep(std::time::Duration::from_millis(600)).await;
+                        std::process::exit(0);
+                    });
+                    json!({ "ok": true, "needs_restart": true, "version": v, "text": "✅ Оновлено! Введи sidebot у rootshell і онови сторінку." })
                 }
-                Ok(crate::update::Outcome::UpToDate) => json!({ "ok": true, "version": env!("CARGO_PKG_VERSION"), "text": "✅ Вже актуальна версія" }),
+                Ok(crate::update::Outcome::UpToDate) => {
+                    if crate::update::pending_restart() {
+                        crate::rt::spawn(async {
+                            crate::rt::time::sleep(std::time::Duration::from_millis(600)).await;
+                            std::process::exit(0);
+                        });
+                        json!({ "ok": true, "needs_restart": true, "version": env!("CARGO_PKG_VERSION"), "text": "✅ Оновлення готове! Введи sidebot у rootshell." })
+                    } else {
+                        json!({ "ok": true, "version": env!("CARGO_PKG_VERSION"), "text": "✅ Вже актуальна версія" })
+                    }
+                }
                 Err(e) => json!({ "ok": false, "text": e }),
             }
         }

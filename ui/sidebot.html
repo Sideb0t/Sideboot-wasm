@@ -4364,6 +4364,11 @@ if(!S.loaded){ refreshState(); }
     if(btn){ btn.disabled = true; btn.textContent = '⏳ Оновлюю...'; }
     apiCmd({action:'apply_update', url:(u && u.url)||'', version:(u && u.remote_version)||''}, 40000).then(function(r){
       if(r && r.ok){
+        if(r.needs_restart){
+          toast(r.text || '✅ Оновлено! Введи sidebot у rootshell і онови сторінку.', false);
+          if(btn){ btn.disabled = false; btn.textContent = '🔄 Введи sidebot у rootshell'; }
+          return;
+        }
         toast('✅ Оновлено до ' + (r.version || 'нової версії') + '! Перезавантажую...', false);
         _waitReloadAfterUpdate(r.version || (u && u.remote_version) || '');
       }else{

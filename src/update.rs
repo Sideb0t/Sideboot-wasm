@@ -28,6 +28,21 @@ pub fn executable() -> PathBuf {
     home.join("bin").join(FILE)
 }
 
+static RUNNING_SHA: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+
+pub fn init_running_sha() {
+    let _ = RUNNING_SHA.get_or_init(|| installed_sha256());
+}
+
+pub fn pending_restart() -> bool {
+    if let Some(Some(run)) = RUNNING_SHA.get() {
+        if let Some(disk) = installed_sha256() {
+            return run != &disk;
+        }
+    }
+    false
+}
+
 /// The version a build carries (its `MARK`).
 fn version_of(bytes: &[u8]) -> Option<String> {
     let mark = b"\0SideBot build ";
@@ -76,7 +91,12 @@ fn installed_sha256() -> Option<String> {
 
 /// Whether a build other than this one is published.
 pub async fn newer_available() -> Result<bool, String> {
+    init_running_sha();
     let (_, want) = published(&crate::store::client()).await?;
+    let current = RUNNING_SHA.get().and_then(|o| o.as_deref()).or_else(|| None);
+    if let Some(cur) = current {
+        return Ok(cur != want.as_str());
+    }
     Ok(installed_sha256().as_deref() != Some(want.as_str()))
 }
 
