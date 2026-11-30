@@ -332,9 +332,10 @@ impl App {
                         app.step("Waiting for Settings");
                     }
                     flow::Event::Code { code, attempt } => {
+                        let shown = code.clone();
                         app.inner.lock().unwrap().pairing_code = code;
                         let new = if attempt == 1 { "the code" } else { "the new code" };
-                        app.step(format!("Type {new} in Settings (it came as a notification too)"));
+                        app.step(format!("Type {new} in Settings: {shown}"));
                     }
                     flow::Event::WrongCode { attempts_left } => {
                         app.inner.lock().unwrap().pairing_code.clear();
