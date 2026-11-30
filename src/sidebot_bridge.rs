@@ -428,19 +428,21 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         "apply_update" => {
             match crate::update::download_and_replace(&|_| {}).await {
                 Ok(crate::update::Outcome::Updated(v)) => {
+                    let _ = std::fs::write(state::path("restart"), b"1");
                     crate::rt::spawn(async {
-                        crate::rt::time::sleep(std::time::Duration::from_millis(600)).await;
+                        crate::rt::time::sleep(std::time::Duration::from_millis(400)).await;
                         std::process::exit(0);
                     });
-                    json!({ "ok": true, "needs_restart": true, "version": v, "text": "✅ Оновлено! Введи sidebot у rootshell і онови сторінку." })
+                    json!({ "ok": true, "version": v, "text": "✅ Оновлено! Перезапускаю бота..." })
                 }
                 Ok(crate::update::Outcome::UpToDate) => {
                     if crate::update::pending_restart() {
+                        let _ = std::fs::write(state::path("restart"), b"1");
                         crate::rt::spawn(async {
-                            crate::rt::time::sleep(std::time::Duration::from_millis(600)).await;
+                            crate::rt::time::sleep(std::time::Duration::from_millis(400)).await;
                             std::process::exit(0);
                         });
-                        json!({ "ok": true, "needs_restart": true, "version": env!("CARGO_PKG_VERSION"), "text": "✅ Оновлення готове! Введи sidebot у rootshell." })
+                        json!({ "ok": true, "version": env!("CARGO_PKG_VERSION"), "text": "✅ Перезапускаю бота..." })
                     } else {
                         json!({ "ok": true, "version": env!("CARGO_PKG_VERSION"), "text": "✅ Вже актуальна версія" })
                     }

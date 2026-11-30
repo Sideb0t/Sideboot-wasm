@@ -814,7 +814,7 @@ pub async fn place_pairing_file(session: &Session, installed_id: &str, kind: &st
 /// opened again (app.rs `update`): 1.2.2's function started the new build
 /// itself, behind Safari, where iOS stopped it.
 pub const ROOTSHELLRC: &str = "# >>> SideBot >>> (https://github.com/Sideb0t/Sideboot-wasm)
-sidebot() { cd ~ || return 1; if [ -f .sidebot/live ] && sidebot.wasm --join \"$@\"; then return 0; fi; [ -d .sidebot ] || mkdir .sidebot; ifconfig > .sidebot/ifconfig.txt 2>/dev/null; sidebot.wasm \"$@\"; }
+sidebot() { cd ~ || return 1; if [ -f .sidebot/live ] && sidebot.wasm --join \"$@\"; then return 0; fi; [ -d .sidebot ] || mkdir .sidebot; while true; do rm -f .sidebot/restart; ifconfig > .sidebot/ifconfig.txt 2>/dev/null; sidebot.wasm \"$@\"; [ -f .sidebot/restart ] || break; done; }
 # <<< SideBot <<<
 ";
 
