@@ -175,14 +175,18 @@ pub fn job_status(app: &App) -> Json {
     };
 
     if let Some(e) = err {
+        let rec = crate::log::recent();
+        let tail = if rec.len() > 8 { &rec[rec.len() - 8..] } else { &rec[..] };
+        let log_txt = tail.join("\n");
+        let full_err = if log_txt.is_empty() { e.to_string() } else { format!("{e}\n\n{log_txt}") };
         return json!({
             "ok": false,
             "status": "error",
             "done": true,
             "error": e,
-            "text": e,
+            "text": full_err,
             "msg": e,
-            "logs": e
+            "logs": log_txt
         });
     }
     if !ask.is_null() {

@@ -4865,7 +4865,7 @@ if(!S.loaded){ refreshState(); }
             if(typeof S !== 'undefined'){ S.has_pairing = true; if(d.pairing_path) S.pairing_path = d.pairing_path; }
             pairMsg = t('pOk');
           } else {
-            pairMsg = t('pBad');
+            pairMsg = (d && d.text) ? d.text : t('pBad');
           }
           renderOb();
           if(ov && ov.classList.contains('hidden')){

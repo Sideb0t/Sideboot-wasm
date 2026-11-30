@@ -155,7 +155,7 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             | "/miniapp-state" | "/miniapp-api" | "/miniapp-api/action"
             | "/miniapp-api/state" | "/miniapp-api/status"
             | "/miniapp-api/2fa" | "/miniapp-api/2fa-choice" | "/miniapp-api/revoke"
-            | "/miniapp-pairing-export" | "/miniapp-upload" | "/miniapp-botlog"
+            | "/miniapp-pairing-export" | "/miniapp-pairing" | "/miniapp-upload" | "/miniapp-botlog"
     );
     let rest = path.strip_prefix('/').unwrap_or(path);
     let (key, route) = if is_root_sidebot {
@@ -203,7 +203,13 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
     }
     if method == "POST" && (route == "/miniapp-upload" || route.starts_with("/miniapp-upload?")) {
         used();
-        let reply = miniapp_upload(&app, &mut stream, &buf[header_end..], length).await;
+        let reply = miniapp_upload(&app, &mut stream, &buf[header_end..], length, false).await;
+        used();
+        return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
+    }
+    if method == "POST" && (route == "/miniapp-pairing" || route.starts_with("/miniapp-pairing?")) {
+        used();
+        let reply = miniapp_upload(&app, &mut stream, &buf[header_end..], length, true).await;
         used();
         return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
     }
@@ -772,7 +778,42 @@ async fn action(app: &App, r: &Json) -> Json {
     }
 }
 
-async fn miniapp_upload(app: &App, stream: &mut TcpStream, first: &[u8], length: usize) -> Json {
+fn extract_multipart_file(body: &[u8]) -> Result<(String, &[u8]), &'static str> {
+    let first_line_end = body.windows(2).position(|w| w == b"\r\n").ok_or("Invalid multipart upload")?;
+    let boundary = &body[..first_line_end];
+    if boundary.is_empty() {
+        return Err("Empty multipart boundary");
+    }
+    let mut pos = first_line_end + 2;
+    while pos < body.len() {
+        let Some(rel_hdr_end) = body[pos..].windows(4).position(|w| w == b"\r\n\r\n") else {
+            break;
+        };
+        let hdr_end = pos + rel_hdr_end;
+        let head = String::from_utf8_lossy(&body[pos..hdr_end]).to_string();
+        let data_start = hdr_end + 4;
+        let mut marker = Vec::with_capacity(boundary.len() + 2);
+        marker.extend_from_slice(b"\r\n");
+        marker.extend_from_slice(boundary);
+        let data_end = body[data_start..]
+            .windows(marker.len())
+            .position(|w| w == marker.as_slice())
+            .map(|i| data_start + i)
+            .unwrap_or(body.len());
+        if head.contains("filename=") || head.contains("name=\"file\"") {
+            return Ok((head, &body[data_start..data_end]));
+        }
+        pos = data_end + marker.len();
+        if body[pos..].starts_with(b"\r\n") {
+            pos += 2;
+        } else {
+            break;
+        }
+    }
+    Err("No file field in upload")
+}
+
+async fn miniapp_upload(app: &App, stream: &mut TcpStream, first: &[u8], length: usize, force_pairing: bool) -> Json {
     if length == 0 || length > 300 << 20 {
         return json!({ "ok": false, "text": "Invalid file size" });
     }
@@ -787,38 +828,27 @@ async fn miniapp_upload(app: &App, stream: &mut TcpStream, first: &[u8], length:
         }
         body.extend_from_slice(&chunk[..n]);
     }
-    let Some(hdr_end) = body.windows(4).position(|w| w == b"\r\n\r\n") else {
-        return json!({ "ok": false, "text": "Invalid multipart upload" });
+    let (head, file_bytes) = match extract_multipart_file(&body) {
+        Ok(v) => v,
+        Err(e) => return json!({ "ok": false, "text": e }),
     };
-    let head = String::from_utf8_lossy(&body[..hdr_end]);
-    let is_pairing = head.contains(".mobiledevicepairing")
+    let is_pairing = force_pairing
+        || head.contains(".mobiledevicepairing")
         || head.contains(".plist")
         || head.contains("name=\"pairing\"")
         || head.contains("pairing_file");
-    let first_line_end = body.windows(2).position(|w| w == b"\r\n").unwrap_or(0);
-    let boundary = &body[..first_line_end];
-    let payload_start = hdr_end + 4;
-    let payload_end = if !boundary.is_empty() {
-        let mut marker = Vec::with_capacity(boundary.len() + 2);
-        marker.extend_from_slice(b"\r\n");
-        marker.extend_from_slice(boundary);
-        body[payload_start..]
-            .windows(marker.len())
-            .position(|w| w == marker.as_slice())
-            .map(|i| payload_start + i)
-            .unwrap_or(body.len())
-    } else {
-        body.len()
-    };
-    let file_bytes = &body[payload_start..payload_end];
     if is_pairing {
+        if file_bytes.is_empty() {
+            return json!({ "ok": false, "text": "Pairing file is empty" });
+        }
         let p = crate::state::path("pairing");
         if let Err(e) = crate::state::write_private(&p, file_bytes) {
-            return json!({ "ok": false, "text": format!("Save pairing error: {e}") });
+            return json!({ "ok": false, "text": format!("Save pairing error ({}): {e}", p.display()) });
         }
         return json!({
             "ok": true,
-            "text": "✅ Pairing saved",
+            "pairing_path": p.display().to_string(),
+            "text": format!("✅ Pairing saved: {}", p.display()),
             "state": crate::sidebot_bridge::build_state(app)
         });
     }
