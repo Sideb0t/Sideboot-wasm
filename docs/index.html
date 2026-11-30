@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BariStore · an app store for iPhone and iPad, no computer needed</title>
+<meta name="description" content="Install and refresh sideloaded apps on your iPhone or iPad with a free Apple ID. No computer, no second device. Runs in rootshell.">
+<meta property="og:title" content="BariStore">
+<meta property="og:description" content="An app store for iPhone and iPad that needs no computer. Free Apple ID, quick refresh, JIT, open source.">
+<meta property="og:image" content="https://barismd.github.io/BariStore/logo.png">
+<link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<style>
+:root {
+  --brand: #15337F; --brand-2: #0A1B4D; --accent: #2A55C6;
+  --bg: #F3F5FA; --card: #FFFFFF; --text: #0E1525; --muted: #5E6779; --line: #E3E7F0; --chip: #EEF1F8;
+  --good: #1F9D55; --shadow: 0 1px 2px rgba(10,27,77,.06), 0 10px 30px rgba(10,27,77,.08);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0A0F1E; --card: #131A2E; --text: #EEF1F8; --muted: #9AA3B8; --line: #263052; --chip: #1F2846;
+          --accent: #9DB4FF; --shadow: none; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; margin: 0; }
+h2 { font-size: clamp(26px, 4vw, 34px); margin-bottom: 10px; }
+h3 { font-size: 18px; margin-bottom: 4px; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+section { padding: 56px 0 0; }
+.lead { font-size: 18px; color: var(--muted); max-width: 640px; }
+
+/* Hero */
+.hero { color: #fff; background:
+  radial-gradient(110% 80% at 15% 0%, rgba(255,255,255,.16), transparent 60%), linear-gradient(var(--brand), var(--brand-2));
+  padding: calc(28px + env(safe-area-inset-top)) 0 0; overflow: hidden; }
+.nav { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+.nav img { width: 34px; height: 34px; }
+.nav .grow { flex: 1; }
+.nav a { color: #fff; opacity: .85; font-weight: 600; font-size: 15px; }
+.hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 32px; align-items: end; padding-top: 40px; }
+.hero h1 { font-size: clamp(36px, 6vw, 58px); }
+.hero .sub { font-size: clamp(17px, 2.2vw, 20px); opacity: .85; margin: 16px 0 26px; max-width: 520px; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 14px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 14px; font-weight: 650;
+  background: #fff; color: var(--brand); }
+.btn.ghost { background: rgba(255,255,255,.14); color: #fff; }
+.btn:hover { text-decoration: none; filter: brightness(1.05); }
+.phones { display: flex; justify-content: center; gap: 14px; align-self: end; }
+.phone { width: 46%; max-width: 230px; border-radius: 28px 28px 0 0; overflow: hidden; border: 6px solid rgba(255,255,255,.16);
+  border-bottom: 0; box-shadow: 0 -10px 40px rgba(0,0,0,.3); }
+.phone img { display: block; width: 100%; height: auto; }
+.phone.second { transform: translateY(36px); }
+
+/* Open Minis */
+.minis { display: inline-block; margin-bottom: 44px; color: #fff; opacity: .7; font-size: 13px; }
+.minis:hover { opacity: 1; }
+
+/* Shortcuts */
+.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
+.shortcut { background: var(--card); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); display: flex;
+  flex-direction: column; gap: 12px; }
+.shortcut p { color: var(--muted); font-size: 15px; }
+.actions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: a; }
+.actions li { counter-increment: a; font-size: 15px; background: var(--chip); border-radius: 12px; padding: 9px 12px; }
+.actions li::before { content: counter(a); font-weight: 700; color: var(--accent); margin-right: 10px; }
+.actions .opt { opacity: .75; }
+.actions code { font: 600 14px ui-monospace, "SF Mono", Menlo, monospace; white-space: nowrap; }
+.btn.solid { background: var(--brand); color: #fff; align-self: flex-start; margin-top: auto; }
+.links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.links .btn { padding: 10px 16px; font-size: 15px; }
+
+/* Features */
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.card { background: var(--card); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); }
+.card .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--chip); color: var(--accent);
+  display: grid; place-items: center; margin-bottom: 12px; }
+.card .ico svg { width: 22px; height: 22px; }
+.card p { color: var(--muted); font-size: 15px; }
+
+/* Install */
+.steps { counter-reset: s; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 24px; }
+.step { counter-increment: s; display: flex; gap: 16px; align-items: flex-start; }
+.step::before { content: counter(s); flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--brand);
+  color: #fff; font-weight: 700; display: grid; place-items: center; margin-top: 2px; }
+.step > div { flex: 1; min-width: 0; }
+.cmd { display: flex; align-items: center; gap: 8px; margin-top: 10px; background: #0B1226; color: #E6ECFF;
+  border-radius: 12px; padding: 12px 12px 12px 16px; font: 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
+.cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
+.copy { flex: none; border: 0; border-radius: 9px; padding: 8px 12px; font: 600 13px system-ui, sans-serif;
+  background: #2A55C6; color: #fff; cursor: pointer; }
+.need { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.need div { background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); font-size: 15px; }
+.need b { display: block; font-size: 13px; color: var(--muted); font-weight: 600; }
+
+/* Screens */
+.screens { display: flex; gap: 14px; overflow-x: auto; margin: 24px -16px 0; padding: 0 16px 8px; scroll-snap-type: x mandatory; }
+.screens figure { margin: 0; flex: none; width: 230px; scroll-snap-align: start; }
+.screens img { width: 100%; border-radius: 22px; display: block; box-shadow: var(--shadow); }
+.screens figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; text-align: center; }
+
+/* Safety + FAQ */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; }
+ul.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+ul.checks li { padding-left: 30px; position: relative; color: var(--muted); font-size: 15px; }
+ul.checks li b { color: var(--text); }
+ul.checks li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--good); color: #fff; font-size: 12px; display: grid; place-items: center; font-weight: 700; }
+details { background: var(--card); border-radius: 14px; padding: 14px 16px; box-shadow: var(--shadow); }
+details + details { margin-top: 10px; }
+summary { font-weight: 650; cursor: pointer; }
+details p { color: var(--muted); font-size: 15px; margin-top: 8px; }
+footer { margin-top: 72px; padding: 28px 0 calc(36px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 14px; line-height: 1.7; text-align: center; }
+
+@media (max-width: 820px) {
+  .hero-grid { grid-template-columns: 1fr; padding-top: 28px; }
+  .cta { padding-bottom: 12px; }
+  .phones { padding-top: 12px; }
+  .grid { grid-template-columns: 1fr 1fr; }
+  .need { grid-template-columns: 1fr 1fr; }
+  .two, .shortcuts { grid-template-columns: 1fr; }
+  .minis { margin-bottom: 8px; }
+}
+@media (max-width: 520px) {
+  .grid { grid-template-columns: 1fr; }
+  .phone { border-radius: 22px 22px 0 0; border-width: 4px; }
+  .phone.second { transform: translateY(24px); }
+  .cmd code { white-space: pre-wrap; word-break: break-all; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <nav class="nav"><img src="logo.png" alt=""><span>BariStore</span><span class="grow"></span>
+      <a href="https://github.com/barismd/BariStore">GitHub</a></nav>
+    <div class="hero-grid">
+      <div>
+        <h1>An app store for iPhone and iPad.<br>No computer needed.</h1>
+        <p class="sub">Install, refresh and update sideloaded apps with a free Apple ID, right on the iPhone or iPad you hold.</p>
+        <div class="cta">
+          <a class="btn" href="#install">Install BariStore</a>
+          <a class="btn ghost" href="https://github.com/barismd/BariStore">Source code</a>
+        </div>
+        <a class="minis" href="https://github.com/barismd/BariStore/tree/minis#readme">About users on Open Minis ›</a>
+      </div>
+      <div class="phones">
+        <div class="phone"><img src="screens/featured.jpg" alt="BariStore's Featured page"></div>
+        <div class="phone second"><img src="screens/my-apps.jpg" alt="My Apps: installed apps and days left"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2>Everything on one device</h2>
+    <p class="lead">BariStore pairs with the iPhone or iPad it runs on, signs apps there and installs them there. Nothing else to buy, plug in or keep running.</p>
+    <div class="grid">
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg></div>
+        <h3>No computer, no second device</h3><p>Pairing, signing and installing all happen on the iPhone or iPad itself.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M4.2 7.5l2.6 1.5M17.2 15l2.6 1.5M4.2 16.5l2.6-1.5M17.2 9l2.6-1.5"/><circle cx="12" cy="12" r="3.5"/></svg></div>
+        <h3>Developer Mode appears by itself</h3><p>If Settings does not list it, BariStore's pairing makes it appear: turn it on there, and BariStore shows where to tap.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 14v6M14 17h6"/></svg></div>
+        <h3>Uses none of your 3 app slots</h3><p>BariStore runs inside rootshell, an App Store app, so all three free-account slots stay yours. Its store opens in Safari.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></div>
+        <h3>Refresh in seconds</h3><p>A refresh only renews the apps' profiles: nothing is downloaded, signed or uploaded again.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+        <h3>JIT with one tap</h3><p>Open emulators and other JIT apps with JIT on, right from BariStore, without another app.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+        <h3>Sources, updates, beta tracks</h3><p>App sources, any IPA from Files, one-tap updates and an opt-in for nightly or alpha builds per app.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9.5" cy="9.5" r="1.5"/><path d="m20 15-4-4-8 8"/></svg></div>
+        <h3>Your icons, your App IDs</h3><p>Pick any picture as an app's icon, type your own App ID, and turn on Increased Memory Limit after the install too.</p></div>
+      <div class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M12 8v6M9 11l3 3 3-3"/></svg></div>
+        <h3>Straight into LiveContainer</h3><p>Send an app from Featured or an IPA from Files into LiveContainer; an app from one of your sources arrives with its source.</p></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <p class="lead">About five minutes, once.</p>
+    <div class="need">
+      <div><b>Device</b>iPhone or iPad on iOS 27+</div>
+      <div><b>Apps</b><a href="https://apps.apple.com/app/id6755794662">rootshell</a> and <a href="https://apps.apple.com/app/id6755608044">LocalDevVPN</a></div>
+      <div><b>Apple ID</b>A free one is enough</div>
+      <div><b>Network</b>Wi-Fi with LocalDevVPN on</div>
+    </div>
+    <div class="steps">
+      <div class="step"><div><h3>Before you install</h3>
+        <p class="muted">Install rootshell (1.0.16-178 or newer) and LocalDevVPN from the App Store. Then:</p>
+        <ul class="muted">
+          <li><b>Developer Mode on:</b> Settings › Privacy &amp; Security › Developer Mode › On, then Restart and confirm.
+            Not listed there? It appears once BariStore starts pairing: turn it on then.</li>
+          <li><b>LocalDevVPN:</b> on Wi-Fi, open it and tap Connect.</li>
+          <li><b>rootshell › Settings › General:</b> Location Diary Mode on, so BariStore keeps running while you are
+            in Safari or Settings, and when rootshell asks for your location, Allow While Using App (without it iOS
+            stops rootshell seconds after Safari opens); Terminal Notifications on, for the pairing code.</li>
+          <li><b>rootshell › Settings › Terminal:</b> Open Links from Programs on, so BariStore opens its store in
+            Safari by itself.</li>
+          <li><b>Local Network:</b> when rootshell asks to find devices on your local network (BariStore makes it
+            ask before pairing), tap Allow (Settings › Privacy &amp; Security › Local Network › rootshell, if you
+            turned it down).</li>
+        </ul></div></div>
+      <div class="step"><div><h3>Paste one line into a rootshell tab</h3>
+        <div class="cmd"><code id="cmd">sh -c "$(curl -fsSL https://barismd.github.io/BariStore/install.sh)"</code><button class="copy" id="copy" type="button">Copy</button></div>
+        <p class="muted" style="margin-top:8px">It shows the same list; press Return and the store opens in Safari. Later,
+        type <b>baristore</b> in rootshell, or use a Shortcut:</p>
+        <div class="links">
+          <a class="btn solid" href="#shortcuts">Add to Home Screen</a>
+          <a class="btn solid" href="#shortcuts">Refresh shortcut</a>
+        </div></div></div>
+      <div class="step"><div><h3>Follow the setup</h3>
+        <p class="muted">Pair: Settings › Privacy &amp; Security › Developer Mode shows <b>Pair with BariStore</b>; after your
+        passcode, type the code that comes as a notification, then go back to Safari. Then sign in with your Apple ID.
+        That is all. BariStore quits after 3 idle minutes, or with ⏻ on its page.</p></div></div>
+    </div>
+  </section>
+
+  <section id="shortcuts">
+    <h2>One tap from the Home Screen</h2>
+    <p class="lead">Two Shortcuts, made once in the Shortcuts app with rootshell's <b>Open Local Shell</b> action
+    (Directory left empty).</p>
+    <div class="shortcuts">
+      <div class="shortcut">
+        <h3>BariStore</h3>
+        <p>Starts BariStore and opens the store in Safari. Add it to the Home Screen: ⓘ › Add to Home Screen.</p>
+        <ol class="actions">
+          <li class="opt">Connect LocalDevVPN <span class="muted">(optional)</span></li>
+          <li class="opt">Wait 1 second <span class="muted">(optional)</span></li>
+          <li>Open Local Shell: <code>baristore</code></li>
+        </ol>
+        <a class="btn solid" href="https://github.com/barismd/BariStore/blob/main/docs/shortcut.md#baristore-on-the-home-screen">Add to Home Screen</a>
+      </div>
+      <div class="shortcut">
+        <h3>Refresh all</h3>
+        <p>Renews every app for another 7 days without opening the store; a notification says how it went.</p>
+        <ol class="actions">
+          <li>Connect LocalDevVPN</li>
+          <li>Wait 1 second</li>
+          <li>Open Local Shell: <code>baristore refresh</code></li>
+        </ol>
+        <a class="btn solid" href="https://github.com/barismd/BariStore/blob/main/docs/shortcut.md#refresh-all">Refresh shortcut</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>A look inside</h2>
+    <div class="screens">
+      <figure><img src="screens/featured.jpg" alt="" loading="lazy"><figcaption>Featured apps and sources</figcaption></figure>
+      <figure><img src="screens/app.jpg" alt="" loading="lazy"><figcaption>An app, its versions and options</figcaption></figure>
+      <figure><img src="screens/my-apps.jpg" alt="" loading="lazy"><figcaption>Your apps, days left and App IDs</figcaption></figure>
+      <figure><img src="screens/setup.jpg" alt="" loading="lazy"><figcaption>Setup, step by step</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <div class="two">
+      <div>
+        <h2>Safe by design</h2>
+        <ul class="checks">
+          <li><b>Your password never leaves your device</b> and is never saved: Apple's sign-in turns it into a one-time proof on the device.</li>
+          <li><b>No BariStore server.</b> No accounts, no analytics. BariStore talks only to Apple, an anisette server and the sources you add.</li>
+          <li><b>The anisette server never sees your Apple ID.</b> It only supplies device-identity data; you can choose your own.</li>
+          <li><b>Open source.</b> BariStore (MIT), rootshell (MIT) and the stores it offers (SideStore, LiveContainer, AltStore) are all open source.</li>
+          <li><b>Your keys stay with you:</b> the pairing record and signing key stay in rootshell's own folder, hidden from the Files app.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Questions</h2>
+        <details><summary>Do apps still expire after 7 days?</summary>
+          <p>Yes, that is Apple's rule for free Apple IDs. BariStore shows the days and hours left; Refresh all renews every app in seconds, and their data stays. The <a href="#shortcuts">Refresh shortcut</a> does it without opening the store.</p></details>
+        <details><summary>How many apps can I install?</summary>
+          <p>Apple allows 3 at a time on a free Apple ID (BariStore itself does not count). LiveContainer, one tap away in Featured, runs many apps inside one.</p></details>
+        <details><summary>Can I use it on my iPhone and my iPad with one Apple ID?</summary>
+          <p>Yes. Export the certificate on one (Options › Apple ID › Certificates › Export) and import it on the other, so both sign with it: a free Apple ID has room for one certificate, and a new one would stop the other device's apps.</p></details>
+        <details><summary>Does it work with a paid developer account?</summary>
+          <p>Yes. BariStore notices it, and the free account's limits (7 days, 3 apps, 10 App IDs) no longer apply.</p></details>
+        <details><summary>Does it work on mobile data?</summary>
+          <p>Installing needs Wi-Fi with LocalDevVPN connected. Browsing the store works anywhere.</p></details>
+        <details><summary>What if something goes wrong?</summary>
+          <p>Options › Log gives a report without passwords or keys. Open an issue on GitHub with it.</p></details>
+        <details><summary>I use BariStore in Open Minis. What now?</summary>
+          <p>Apple removed Open Minis from the App Store. Where it is still installed, BariStore 1.1.2 keeps working
+          and can still be installed, but new features and fixes come only here, in rootshell.
+          <a href="https://github.com/barismd/BariStore/tree/minis#readme">About users on Open Minis</a>.</p></details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">BariStore · MIT licence · <a href="https://github.com/barismd/BariStore">github.com/barismd/BariStore</a><br>
+  Not affiliated with Apple. Apps are downloaded from their publishers when you install them.</div>
+</footer>
+
+<script>
+document.getElementById("copy").addEventListener("click", async () => {
+  const b = document.getElementById("copy");
+  try { await navigator.clipboard.writeText(document.getElementById("cmd").textContent); b.textContent = "Copied"; }
+  catch (e) { getSelection().selectAllChildren(document.getElementById("cmd")); b.textContent = "Selected"; }
+  setTimeout(() => { b.textContent = "Copy"; }, 1800);
+});
+</script>
+</body>
+</html>
