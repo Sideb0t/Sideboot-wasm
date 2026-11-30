@@ -189,11 +189,19 @@ pub fn job_status(app: &App) -> Json {
         let kind = ask["kind"].as_str().unwrap_or("");
         let ask_id = ask["id"].as_u64().unwrap_or(0);
         let msg = ask["message"].as_str().unwrap_or("2FA / Code");
+        let status = if kind == "choice" {
+            "need_choice"
+        } else if kind == "revoke" || kind == "confirm" {
+            "need_revoke"
+        } else {
+            "need_2fa"
+        };
         return json!({
             "ok": true,
-            "status": "need_2fa",
-            "need_2fa": kind == "code",
+            "status": status,
+            "need_2fa": status == "need_2fa",
             "ask_id": ask_id,
+            "options": ask["options"],
             "text": msg,
             "msg": msg,
             "pct": pct
@@ -242,18 +250,28 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             });
             json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
+        "set_udid" => {
+            let udid = req["udid"].as_str().unwrap_or("").trim().to_string();
+            if udid.is_empty() {
+                return json!({ "ok": false, "text": "UDID required" });
+            }
+            let mut s = state::settings();
+            s["udid"] = json!(udid);
+            let _ = state::save_settings(&s);
+            json!({ "ok": true, "udid": udid, "text": format!("✅ {udid}") })
+        }
         "detect_udid" => {
             let snap = app.snapshot();
             let udid = snap["setup"]["udid"].as_str().unwrap_or("").to_string();
             if !udid.is_empty() {
-                return json!({ "ok": true, "udid": udid });
+                return json!({ "ok": true, "udid": udid, "text": format!("✅ {udid}") });
             }
             match app.device().await {
-                Ok(dev) => json!({ "ok": true, "udid": dev.udid }),
-                Err(e) => json!({ "ok": false, "error": e }),
+                Ok(dev) => json!({ "ok": true, "udid": dev.udid, "text": format!("✅ {}", dev.udid) }),
+                Err(e) => json!({ "ok": false, "error": e, "text": e }),
             }
         }
-        "edit_profile" | "set_profile" => {
+        "provision_start" | "edit_profile" | "set_profile" => {
             let email = req["email"].as_str().or_else(|| req["apple_id"].as_str()).unwrap_or("").to_string();
             let pass = req["password"].as_str().unwrap_or("").to_string();
             let code = req["code"].as_str().unwrap_or("").to_string();

@@ -154,7 +154,8 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             | "/sidestore-icon.png" | "/altstore-icon.png" | "/flekdeck-icon.png"
             | "/miniapp-state" | "/miniapp-api" | "/miniapp-api/action"
             | "/miniapp-api/state" | "/miniapp-api/status"
-            | "/miniapp-pairing-export" | "/miniapp-upload"
+            | "/miniapp-api/2fa" | "/miniapp-api/2fa-choice" | "/miniapp-api/revoke"
+            | "/miniapp-pairing-export" | "/miniapp-upload" | "/miniapp-botlog"
     );
     let rest = path.strip_prefix('/').unwrap_or(path);
     let (key, route) = if is_root_sidebot {
@@ -247,6 +248,21 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             used();
             let reply = crate::sidebot_bridge::job_status(&app);
             respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await
+        }
+        ("POST", "/miniapp-api/2fa") | ("POST", "/miniapp-api/2fa-choice") | ("POST", "/miniapp-api/revoke") => {
+            used();
+            let request: Json = serde_json::from_slice(&body).unwrap_or(Json::Null);
+            let val = request["code"].as_str().or_else(|| request["choice"].as_str()).unwrap_or("").to_string();
+            let snap = app.snapshot();
+            if let Some(ask_id) = snap["task"]["ask"]["id"].as_u64() {
+                app.answer(ask_id, if val.is_empty() { None } else { Some(val) });
+            }
+            respond(&mut stream, "200 OK", "application/json", br#"{"ok":true}"#).await
+        }
+        ("GET", "/miniapp-botlog") => {
+            used();
+            let rep = crate::doctor::report(false).await;
+            respond(&mut stream, "200 OK", "text/plain; charset=utf-8", rep.as_bytes()).await
         }
         ("GET", "/miniapp-pairing-export") => {
             if let Ok(exp) = app.export_pairing() {
