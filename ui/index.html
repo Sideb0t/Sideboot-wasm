@@ -418,15 +418,15 @@ function setupView() {
      <button class="btn" onclick="login()">Sign in</button>
      <div class="small muted" style="margin-top:10px">Your password stays on this device and is never saved.</div>`;
   return `<div class="wrap">
-    <header class="top"><img src="logo.svg" alt=""><div class="grow"><div style="font-weight:700;font-size:20px">SideBot</div><div class="muted small">Set up this device</div></div>${powerButton()}</header>
+    <header class="top"><span class="sb-brand"><img src="sidebot-icon.png" alt="">SIDEBOT</span><div class="grow"><div class="muted small" style="margin-left:8px">${tr("Налаштування пристрою","Настройка устройства","Gerät einrichten","Set up this device")}</div></div>${powerButton()}</header>
     <div class="card pad"><ol class="steps">
-      ${li(1, "Wi-Fi and LocalDevVPN", s1)}
-      ${li(2, `Pair this device`, s2)}
+      ${li(1, tr("Wi-Fi та LocalDevVPN","Wi-Fi и LocalDevVPN","WLAN & LocalDevVPN","Wi-Fi and LocalDevVPN"), s1)}
+      ${li(2, tr("Парування пристрою","Сопряжение устройства","Gerät koppeln","Pair this device"), s2)}
       ${li(3, "Apple ID", s3)}
-      ${li(4, "Done", `<button class="btn" onclick="act('settings',{settings:{setup_done:true}})">Open the store</button>`)}
+      ${li(4, tr("Готово","Готово","Fertig","Done"), `<button class="btn" onclick="act('settings',{settings:{setup_done:true}})">${tr("Відкрити магазин","Открыть магазин","Store öffnen","Open the store")}</button>`)}
     </ol></div>
-    ${paired ? `<div class="small muted" style="text-align:center">Paired with ${esc(st.device_name || "this device")}</div>` : ""}
-    <button class="link bad" style="text-align:center" onclick="ask({title:'Start again?', message:'SideBot forgets the pairing, the Apple ID session and its settings, and setup starts from the beginning. Apps stay on the device.', ok:'Start again', danger:true, run:reset})">Start again</button>
+    ${paired ? `<div class="small muted" style="text-align:center">${tr("Спарено з","Сопряжено с","Gekoppelt mit","Paired with")} ${esc(st.device_name || "this device")}</div>` : ""}
+    <button class="link bad" style="text-align:center" onclick="ask({title:tr('Почати спочатку?','Начать заново?','Neu starten?','Start again?'), message:tr('Скинути кроки налаштування?','Сбросить шаги настройки?','Einrichtung zurücksetzen?','Start setup over?'), ok:tr('Почати знову','Начать заново','Neu starten','Start again'), danger:true, run:reset})">${tr("Почати знову","Начать заново","Neu starten","Start again")}</button>
   </div>`;
 }
 /** Setup's connection check: its last answer, and whether one runs (one at a time; a failing one takes under 2 s). */
@@ -937,7 +937,7 @@ function updatesSheet() {
       <div class="grow"><div class="ell" style="font-weight:600">${esc(u.name)}</div>
       <div class="ell muted small">${(u.from || "").length + u.to.length > 22 ? esc(u.to) : `${esc(u.from || "?")} → ${esc(u.to)}`}</div></div>
       <button class="pill" data-id="${esc(u.bundle_id)}" data-name="${esc(u.name)}" onclick="closeSheet();act('update_app',{bundle_id:this.dataset.id,name:this.dataset.name})">Update</button></div>`).join("");
-  const self = S.self_update ? `<div class="row"><img src="logo.svg" alt="" width="56" height="56" style="border-radius:14px">
+  const self = S.self_update ? `<div class="row"><img src="sidebot-icon.png" alt="" width="56" height="56" style="border-radius:14px">
       <div class="grow"><div style="font-weight:600">SideBot</div><div class="muted small">A newer build is out (${esc(S.version)} now)</div></div>
       <button class="pill" onclick="closeSheet();act('update')">Update</button></div>` : "";
   const body = sheet.checking ? `<div class="empty">Checking your sources…<div class="bar indet"><i></i></div></div>`
@@ -1273,7 +1273,7 @@ async function quit() {
   await act("quit");
   document.body.classList.remove("locked");
   $("#tabs").hidden = true;
-  $("#root").innerHTML = `<div class="wrap"><div class="empty" style="padding-top:30vh"><img src="logo.svg" alt="" width="56"><p>SideBot is closed.<br>Open SideBot again when you need it.</p></div></div>`;
+  $("#root").innerHTML = `<div class="wrap"><div class="empty" style="padding-top:30vh"><img src="sidebot-icon.png" alt="" width="56" style="border-radius:14px"><p>${tr("SideBot зупинено.<br>Запусти <code>sidebot</code> у rootshell знову.","SideBot остановлен.<br>Запусти <code>sidebot</code> в rootshell снова.","SideBot beendet.<br>Starte <code>sidebot</code> erneut in rootshell.","SideBot is closed.<br>Open SideBot again when you need it.")}</p></div></div>`;
   S = null;
 }
 let cacheBytes = null, ipaBytes = null;
@@ -1480,7 +1480,7 @@ function stopped(on) {
   // After an update SideBot ends, to be opened again (the new build starts only from rootshell in front).
   const updated = S?.updated;
   el.innerHTML = `<div class="card pad" style="max-width:340px;margin:16px;text-align:center">
-    <img src="logo.svg" alt="" width="56"><h2 style="margin:10px 0 6px">${updated ? `Updated to ${esc(updated)}` : "SideBot is not running"}</h2>
+    <img src="sidebot-icon.png" alt="" width="56" style="border-radius:14px"><h2 style="margin:10px 0 6px">${updated ? `Updated to ${esc(updated)}` : tr("SideBot не запущено","SideBot не запущен","SideBot läuft nicht","SideBot is not running")}</h2>
     <p class="muted small">${START_AGAIN}</p>
     ${updated ? "" : `<p class="muted small">Stops soon after you open it? iOS stops rootshell behind Safari unless ${KEEP_RUNNING}.</p>`}</div>`;
 }
