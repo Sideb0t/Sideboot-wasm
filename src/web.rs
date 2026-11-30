@@ -21,9 +21,14 @@ use crate::logf;
 use crate::net::{TcpListener, TcpStream};
 use crate::rt;
 
-const PAGE: &str = include_str!("../ui/index.html");
+const PAGE: &str = include_str!("../ui/sidebot.html");
+const APPSTORE_PAGE: &str = include_str!("../ui/appstore.html");
 const LOGO: &[u8] = include_bytes!("../assets/sidebot.svg");
 const ICON_PNG: &[u8] = include_bytes!("../assets/sidebot-icon.png");
+const LC_ICON_PNG: &[u8] = include_bytes!("../assets/livecontainer-icon.png");
+const SS_ICON_PNG: &[u8] = include_bytes!("../assets/sidestore-icon.png");
+const AS_ICON_PNG: &[u8] = include_bytes!("../assets/altstore-icon.png");
+const FD_ICON_PNG: &[u8] = include_bytes!("../assets/flekdeck-icon.png");
 /// A request's head must come this soon (browsers open connections ahead
 /// of need and may never use them).
 const HEAD_WAIT: Duration = Duration::from_secs(15);
@@ -140,13 +145,30 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
     if let (Some(rest), "GET") = (path.strip_prefix("/share/"), method) {
         return send_share(&mut stream, rest).await;
     }
+    // Serve SideBot's native UI and /miniapp-* API directly at root (no key prefix needed on localhost)
+    let (route_no_q, _) = path.split_once('?').unwrap_or((path, ""));
+    let is_root_sidebot = matches!(
+        route_no_q,
+        "/" | "/sidebot.html" | "/appstore.html" | "/manifest.json"
+            | "/sidebot-icon.png" | "/livecontainer-icon.png"
+            | "/sidestore-icon.png" | "/altstore-icon.png" | "/flekdeck-icon.png"
+            | "/miniapp-state" | "/miniapp-api" | "/miniapp-api/action"
+            | "/miniapp-api/state" | "/miniapp-api/status"
+            | "/miniapp-pairing-export" | "/miniapp-upload"
+    );
     let rest = path.strip_prefix('/').unwrap_or(path);
-    let (key, route) = rest.find('/').map_or((rest, ""), |i| (&rest[..i], &rest[i..]));
-    let known = { let k = KEY.lock().unwrap_or_else(|e| e.into_inner()); !k.is_empty() && *k == key };
-    if !known {
-        return respond(&mut stream, "404 Not Found", "text/plain", b"").await;
-    }
-    if route.is_empty() {
+    let (key, route) = if is_root_sidebot {
+        ("", path)
+    } else {
+        let (k, r) = rest.find('/').map_or((rest, ""), |i| (&rest[..i], &rest[i..]));
+        let known = { let kv = KEY.lock().unwrap_or_else(|e| e.into_inner()); !kv.is_empty() && *kv == k };
+        if !known {
+            return respond(&mut stream, "404 Not Found", "text/plain", b"").await;
+        }
+        (k, r)
+    };
+    let _ = key;
+    if route.is_empty() && !is_root_sidebot {
         // The page's address without its last '/': the page's own
         // addresses are relative to it.
         let head = format!("HTTP/1.1 301 Moved Permanently\r\nLocation: /{key}/\r\nContent-Length: 0\r\n\
@@ -201,9 +223,47 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
                 Err(_) => respond(&mut stream, "404 Not Found", "text/plain", b"").await,
             }
         }
-        ("GET", "/") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()).await,
+        ("GET", "/") | ("GET", "/sidebot.html") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()).await,
+        ("GET", "/appstore.html") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", APPSTORE_PAGE.as_bytes()).await,
+        ("GET", "/manifest.json") => respond(&mut stream, "200 OK", "application/json", br#"{"name":"SideBot","short_name":"SideBot","display":"standalone","start_url":"/sidebot.html"}"#).await,
         ("GET", "/logo.svg") => respond(&mut stream, "200 OK", "image/svg+xml", LOGO).await,
         ("GET", "/sidebot-icon.png") => respond(&mut stream, "200 OK", "image/png", ICON_PNG).await,
+        ("GET", "/livecontainer-icon.png") => respond(&mut stream, "200 OK", "image/png", LC_ICON_PNG).await,
+        ("GET", "/sidestore-icon.png") => respond(&mut stream, "200 OK", "image/png", SS_ICON_PNG).await,
+        ("GET", "/altstore-icon.png") => respond(&mut stream, "200 OK", "image/png", AS_ICON_PNG).await,
+        ("GET", "/flekdeck-icon.png") => respond(&mut stream, "200 OK", "image/png", FD_ICON_PNG).await,
+        ("GET", "/miniapp-state") | ("POST", "/miniapp-api/state") => {
+            used();
+            let s = json!({ "ok": true, "state": crate::sidebot_bridge::build_state(&app) });
+            respond(&mut stream, "200 OK", "application/json", s.to_string().as_bytes()).await
+        }
+        ("POST", "/miniapp-api") | ("POST", "/miniapp-api/action") => {
+            used();
+            let request: Json = serde_json::from_slice(&body).unwrap_or(Json::Null);
+            let reply = crate::sidebot_bridge::handle_action(&app, &request).await;
+            respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await
+        }
+        ("GET", "/miniapp-api/status") | ("POST", "/miniapp-api/status") => {
+            used();
+            let reply = crate::sidebot_bridge::job_status(&app);
+            respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await
+        }
+        ("GET", "/miniapp-pairing-export") => {
+            if let Ok(exp) = app.export_pairing() {
+                if let Some(b64) = exp["data"].as_str() {
+                    if let Ok(raw) = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, b64) {
+                        let name = exp["name"].as_str().unwrap_or("pairing.plist");
+                        let head = format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"{name}\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                            raw.len()
+                        );
+                        let _ = stream.write_all(head.as_bytes()).await;
+                        return stream.write_all(&raw).await;
+                    }
+                }
+            }
+            respond(&mut stream, "404 Not Found", "text/plain", b"No pairing file").await
+        }
         // Another run's check that this store answers (main.rs).
         ("GET", "/api/ping") => {
             let s = json!({"boot": crate::app::boot_id(), "busy": app.busy()}).to_string();

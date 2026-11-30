@@ -1,0 +1,379 @@
+//! Adapter between SideBot's native UI (`ui/sidebot.html` & `ui/appstore.html`)
+//! and the `App` engine running inside `rootshell` (`wasm32-wasip1`).
+
+use serde_json::{json, Value as Json};
+
+use crate::app::App;
+use crate::{install, state};
+
+fn iso_from_unix(ts: u64) -> String {
+    if ts == 0 {
+        return String::new();
+    }
+    // Simple ISO-8601 UTC date string for expiry display (YYYY-MM-DDTHH:MM:SSZ)
+    let days = (ts / 86400) as i64;
+    let rem = ts % 86400;
+    let hh = rem / 3600;
+    let mm = (rem % 3600) / 60;
+    let ss = rem % 60;
+    let z = days + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = mp + if mp < 10 { 3 } else { -9 };
+    let y = y + if m <= 2 { 1 } else { 0 };
+    format!("{y:04}-{m:02}-{d:02}T{hh:02}:{mm:02}:{ss:02}Z")
+}
+
+pub fn build_state(app: &App) -> Json {
+    let snap = app.snapshot();
+    let cat = app.catalog();
+    let settings = state::settings();
+    let setup = &snap["setup"];
+    let paired = setup["paired"].as_bool().unwrap_or(false);
+    let signed_in = setup["signed_in"].as_bool().unwrap_or(false);
+    let apple_id = setup["apple_id"].as_str().unwrap_or("").to_string();
+    let udid = setup["udid"].as_str().unwrap_or("").to_string();
+    let anisette = settings["anisette"].as_str().unwrap_or("").to_string();
+    let lang = settings["lang"].as_str().unwrap_or("uk").to_string();
+
+    let mut apps = Vec::new();
+    if let Some(list) = snap["installed"].as_array() {
+        for item in list {
+            let b = item["bundle_id"].as_str().unwrap_or("");
+            let n = item["name"].as_str().unwrap_or(b);
+            let v = item["version"].as_str().unwrap_or("");
+            let exp = item["expires"].as_u64().unwrap_or(0);
+            let icon = item["icon_url"].as_str().unwrap_or("");
+            apps.push(json!({
+                "b": b,
+                "n": n,
+                "v": v,
+                "e": iso_from_unix(exp),
+                "t": apple_id,
+                "i": icon,
+                "disabled": false
+            }));
+        }
+    }
+
+    let mut srcs = Vec::new();
+    if let Some(list) = cat["sources"].as_array() {
+        for s in list {
+            let url = s["url"].as_str().unwrap_or("");
+            let name = s["name"].as_str().unwrap_or(url);
+            srcs.push(json!({
+                "id": url,
+                "n": name,
+                "u": url,
+                "k": "repo",
+                "e": true
+            }));
+        }
+    }
+
+    let mut profiles = Vec::new();
+    if signed_in && !apple_id.is_empty() {
+        profiles.push(json!({
+            "id": "default",
+            "label": apple_id,
+            "apple_id": apple_id,
+            "udid": udid,
+            "active": true
+        }));
+    }
+
+    let ids_arr = snap["app_ids"].as_array().map(|a| a.len()).unwrap_or(0);
+    let certs_arr = snap["certs"].as_array().map(|a| a.len()).unwrap_or(0);
+
+    json!({
+        "v": 1,
+        "minis": true,
+        "local_only": true,
+        "backend": "rust",
+        "uc": { "on": false },
+        "cell": false,
+        "ntfy_topic": "",
+        "cell_delays": { "off": 0, "on": 0 },
+        "cell_names": { "off": "TurnOffData", "on": "TurnOnData" },
+        "auto": {
+            "on": false,
+            "days": 5,
+            "hours": 1,
+            "mins": 60,
+            "last": "",
+            "n": 0,
+            "log": [],
+            "apps": []
+        },
+        "ask": false,
+        "ids": {
+            "used": ids_arr,
+            "left": 10usize.saturating_sub(ids_arr),
+            "max": 10,
+            "items": snap["app_ids"]
+        },
+        "cert": {
+            "n": certs_arr,
+            "a": if certs_arr > 0 { "SideBot" } else { "" }
+        },
+        "profiles": profiles,
+        "current_profile": if signed_in { apple_id } else { String::new() },
+        "apps": apps,
+        "updates": 0,
+        "news": [
+            {
+                "id": "rootshell-v1",
+                "title": "SideBot for rootshell",
+                "body": "SideBot працює локально в rootshell (wasm32-wasip1). Підписуй, встановлюй, оновлюй додатки та запускай JIT на iOS 26/27.",
+                "url": "https://t.me/+JZvM5URw3rw2N2Yy"
+            }
+        ],
+        "status": {
+            "build": "1.0.0-wasm",
+            "apps": apps.len(),
+            "srcs": srcs.len()
+        },
+        "lang": lang,
+        "langs": ["uk", "en", "ru", "de"],
+        "has_pairing": paired,
+        "pairing_path": state::path("pairing").to_string_lossy().to_string(),
+        "anisette_url": anisette,
+        "device_udid": udid,
+        "srcs": srcs
+    })
+}
+
+pub fn job_status(app: &App) -> Json {
+    let snap = app.snapshot();
+    let task = &snap["task"];
+    if task.is_null() {
+        return json!({
+            "ok": true,
+            "status": "done",
+            "done": true,
+            "msg": "OK",
+            "pct": 100
+        });
+    }
+    let title = task["title"].as_str().unwrap_or("");
+    let step = task["step"].as_str().unwrap_or("");
+    let pct = task["pct"].as_u64().unwrap_or(0);
+    let err = task["error"].as_str();
+    let done = task["done"].as_bool().unwrap_or(false);
+    let ask = &task["ask"];
+
+    if let Some(e) = err {
+        return json!({
+            "ok": false,
+            "status": "error",
+            "done": true,
+            "error": e,
+            "msg": e,
+            "log": e
+        });
+    }
+    if !ask.is_null() {
+        let kind = ask["kind"].as_str().unwrap_or("");
+        let ask_id = ask["id"].as_u64().unwrap_or(0);
+        let msg = ask["message"].as_str().unwrap_or("2FA / Code");
+        return json!({
+            "ok": true,
+            "status": "need_2fa",
+            "need_2fa": kind == "code",
+            "ask_id": ask_id,
+            "msg": msg,
+            "pct": pct
+        });
+    }
+    if done {
+        return json!({
+            "ok": true,
+            "status": "done",
+            "done": true,
+            "msg": if step.is_empty() { title } else { step },
+            "pct": 100
+        });
+    }
+    json!({
+        "ok": true,
+        "status": "running",
+        "done": false,
+        "msg": if step.is_empty() { title } else { step },
+        "pct": pct
+    })
+}
+
+pub async fn handle_action(app: &App, req: &Json) -> Json {
+    let act = req["action"].as_str().unwrap_or("");
+    match act {
+        "get_state" => json!({ "ok": true, "state": build_state(app) }),
+        "set_language" => {
+            let lang = req["lang"].as_str().or_else(|| req["language"].as_str()).unwrap_or("uk");
+            let mut s = state::settings();
+            s["lang"] = json!(lang);
+            let _ = state::save_settings(&s);
+            json!({ "ok": true, "state": build_state(app) })
+        }
+        "vpn_check" => {
+            match app.check_route().await {
+                Ok(()) => json!({ "ok": true, "vpn": true, "msg": "LocalDevVPN OK" }),
+                Err(e) => json!({ "ok": false, "vpn": false, "error": e, "msg": e }),
+            }
+        }
+        "pair_wifi" => {
+            app.spawn("Pair", None, move |ap| async move {
+                ap.pair().await
+            });
+            json!({ "ok": true, "jid": "1", "async": true })
+        }
+        "detect_udid" => {
+            let snap = app.snapshot();
+            let udid = snap["setup"]["udid"].as_str().unwrap_or("").to_string();
+            if !udid.is_empty() {
+                return json!({ "ok": true, "udid": udid });
+            }
+            match app.device().await {
+                Ok(dev) => json!({ "ok": true, "udid": dev.udid }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        "edit_profile" | "set_profile" => {
+            let email = req["email"].as_str().or_else(|| req["apple_id"].as_str()).unwrap_or("").to_string();
+            let pass = req["password"].as_str().unwrap_or("").to_string();
+            let code = req["code"].as_str().unwrap_or("").to_string();
+            if !code.is_empty() {
+                let snap = app.snapshot();
+                if let Some(ask_id) = snap["task"]["ask"]["id"].as_u64() {
+                    app.answer(ask_id, Some(code));
+                    return json!({ "ok": true, "jid": "1", "async": true });
+                }
+            }
+            if email.is_empty() || pass.is_empty() {
+                return json!({ "ok": false, "error": "Email and password required" });
+            }
+            app.spawn("Apple ID", None, move |ap| async move {
+                ap.login(email, pass).await
+            });
+            json!({ "ok": true, "jid": "1", "async": true })
+        }
+        "logout_profile" => {
+            app.sign_out().await;
+            json!({ "ok": true, "state": build_state(app) })
+        }
+        "install_url" | "install_program" | "install" => {
+            let url = req["url"].as_str().unwrap_or("").to_string();
+            let target = req["target"].as_str().unwrap_or("").to_string();
+            if url.is_empty() {
+                return json!({ "ok": false, "error": "URL required" });
+            }
+            app.spawn("Install IPA", None, move |ap| async move {
+                ap.step("Downloading IPA…");
+                let resp = crate::store::client().get(&url).send().await
+                    .and_then(|r| r.error_for_status())
+                    .map_err(|e| format!("Download failed: {e}"))?;
+                let bytes = resp.bytes().await.map_err(|e| format!("Download read: {e}"))?;
+                let dir = state::path("ipas");
+                let _ = crate::rootshell::files::make_dirs(&dir);
+                let path = dir.join(format!("url-{}.ipa", hex::encode(rand::random::<[u8; 4]>())));
+                std::fs::write(&path, &bytes).map_err(|e| format!("Save IPA: {e}"))?;
+                let p = path.to_string_lossy().to_string();
+                if target.to_lowercase().contains("livecontainer") {
+                    ap.lc_install_local(&p).await
+                } else {
+                    ap.install_local(&p, install::Options::default(), install::Reuse::default()).await
+                }
+            });
+            json!({ "ok": true, "jid": "1", "async": true })
+        }
+        "refresh_all" => {
+            app.spawn("Refresh All", None, |ap| async move {
+                ap.refresh_all().await
+            });
+            json!({ "ok": true, "jid": "1", "async": true })
+        }
+        "refresh" | "reinstall" => {
+            let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").to_string();
+            app.spawn("Refresh", None, move |ap| async move {
+                ap.refresh_app(&b).await
+            });
+            json!({ "ok": true, "jid": "1", "async": true })
+        }
+        "delete_app" => {
+            let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").to_string();
+            match app.delete_app(&b).await {
+                Ok(m) => json!({ "ok": true, "msg": m, "state": build_state(app) }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        "installed_apps" => {
+            match app.load_device_apps().await {
+                Ok(()) => json!({ "ok": true, "state": build_state(app) }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        "app_ids" => {
+            match app.load_app_ids().await {
+                Ok(()) => json!({ "ok": true, "state": build_state(app) }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        "certs" => {
+            match app.certificates().await {
+                Ok(c) => json!({ "ok": true, "certs": c }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        "add_source" => {
+            let url = req["url"].as_str().unwrap_or("");
+            match app.add_source(url) {
+                Ok(()) => json!({ "ok": true, "state": build_state(app) }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        "remove_source" => {
+            let url = req["url"].as_str().or_else(|| req["id"].as_str()).unwrap_or("");
+            app.remove_source(url);
+            json!({ "ok": true, "state": build_state(app) })
+        }
+        "set_anisette" => {
+            let url = req["url"].as_str().unwrap_or("").to_string();
+            match app.set_anisette(&url).await {
+                Ok(m) => json!({ "ok": true, "msg": m, "state": build_state(app) }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        "info" => {
+            let what = req["what"].as_str().unwrap_or("");
+            if what == "tool_jit" {
+                let b = req["bundle"].as_str().or_else(|| req["arg"].as_str()).unwrap_or("").to_string();
+                if b.is_empty() {
+                    return json!({ "ok": false, "error": "Bundle ID required" });
+                }
+                app.spawn("JIT", None, move |ap| async move {
+                    ap.enable_jit(&b).await
+                });
+                return json!({ "ok": true, "jid": "1", "async": true });
+            }
+            json!({ "ok": true, "state": build_state(app) })
+        }
+        "check_update" => {
+            match app.check_self_update().await {
+                Ok(()) => json!({ "ok": true, "state": build_state(app) }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        "apply_update" => {
+            match crate::update::download_and_replace(&|_| {}).await {
+                Ok(crate::update::Outcome::Updated(v)) => json!({ "ok": true, "updated": v }),
+                Ok(crate::update::Outcome::UpToDate) => json!({ "ok": true, "msg": "Up to date" }),
+                Err(e) => json!({ "ok": false, "error": e }),
+            }
+        }
+        _ => json!({ "ok": true, "state": build_state(app) }),
+    }
+}

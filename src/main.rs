@@ -12,6 +12,7 @@ mod net;
 mod pairing;
 mod rootshell;
 mod rt;
+mod sidebot_bridge;
 mod sign;
 mod siphash;
 mod srp;
