@@ -208,6 +208,11 @@ impl App {
     pub fn spawn<F, Fut>(&self, title: &str, retry: Option<Json>, job: F)
     where F: FnOnce(App) -> Fut + 'static, Fut: std::future::Future<Output = Result<String, String>> + 'static
     {
+        if self.busy.try_lock().is_ok() {
+            let mut i = self.inner.lock().unwrap();
+            i.task = Some(Task { title: title.to_string(), ..Default::default() });
+            i.pairing_code.clear();
+        }
         let app = self.clone();
         let title = title.to_string();
         rt::spawn(async move {
