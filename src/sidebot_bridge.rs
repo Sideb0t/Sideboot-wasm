@@ -401,16 +401,23 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             json!({ "ok": true, "state": build_state(app) })
         }
         "check_update" => {
-            match app.check_self_update().await {
-                Ok(()) => json!({ "ok": true, "state": build_state(app) }),
-                Err(e) => json!({ "ok": false, "error": e }),
+            match crate::update::newer_available().await {
+                Ok(avail) => json!({
+                    "ok": true,
+                    "has_update": avail,
+                    "remote_version": if avail { "new" } else { env!("CARGO_PKG_VERSION") },
+                    "text": if avail { "⬆️ Доступне оновлення!" } else { "✅ Актуальна версія" }
+                }),
+                Err(e) => json!({ "ok": false, "has_update": false, "text": e }),
             }
         }
         "apply_update" => {
             match crate::update::download_and_replace(&|_| {}).await {
-                Ok(crate::update::Outcome::Updated(v)) => json!({ "ok": true, "updated": v }),
-                Ok(crate::update::Outcome::UpToDate) => json!({ "ok": true, "msg": "Up to date" }),
-                Err(e) => json!({ "ok": false, "error": e }),
+                Ok(crate::update::Outcome::Updated(v)) => {
+                    json!({ "ok": true, "version": v, "text": "✅ Оновлено! Перезапусти sidebot у rootshell" })
+                }
+                Ok(crate::update::Outcome::UpToDate) => json!({ "ok": true, "version": env!("CARGO_PKG_VERSION"), "text": "✅ Вже актуальна версія" }),
+                Err(e) => json!({ "ok": false, "text": e }),
             }
         }
         "resign" => {

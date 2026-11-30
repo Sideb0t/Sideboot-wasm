@@ -46,15 +46,15 @@ async fn get(http: &crate::http::Client, url: String) -> Result<crate::http::Res
 /// takes test builds. Newest by when it was published, not in the order
 /// GitHub lists releases (by version).
 async fn published(http: &crate::http::Client) -> Result<(String, String), String> {
-    let testing = env!("CARGO_PKG_VERSION").contains('-');
-    let list: Vec<serde_json::Value> = get(http, RELEASES.into()).await?.json().await.map_err(|e| e.to_string())?;
-    let (url, sums) = newest(&list, testing).ok_or("no release has a rootshell build yet")?;
-    let sums = get(http, sums).await?.text().await.map_err(|e| e.to_string())?;
+    let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let sha_url = format!("https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/sidebot.wasm.sha256?t={ts}");
+    let wasm_url = format!("https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/sidebot.wasm?t={ts}");
+    let sums = get(http, sha_url).await?.text().await.map_err(|e| e.to_string())?;
     let want = sums.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
     if want.len() != 64 {
         return Err("the release has no valid checksum".into());
     }
-    Ok((url, want))
+    Ok((wasm_url, want))
 }
 
 /// Of GitHub's list of releases, the latest published one with a rootshell
