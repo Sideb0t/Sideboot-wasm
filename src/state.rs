@@ -52,8 +52,28 @@ pub fn write_private(path: &Path, data: &[u8]) -> std::io::Result<()> {
 /// install defaults, whether setup is done, the anisette server chosen in
 /// Options ("" = automatic) and the anisette servers the user added.
 fn defaults() -> serde_json::Value {
-    serde_json::json!({"theme": "system", "increased_memory": false, "remove_extensions": false,
-                       "setup_done": false, "anisette": "", "anisette_servers": []})
+    serde_json::json!({
+        "theme": "system",
+        "increased_memory": false,
+        "remove_extensions": false,
+        "setup_done": false,
+        "anisette": "",
+        "anisette_servers": [],
+        "lang": "uk",
+        "set_auto": false,
+        "toggle_autorefresh": false,
+        "auto_days": 5,
+        "auto_hours": 1,
+        "auto_mins": 60,
+        "auto_last": "",
+        "auto_n": 0,
+        "set_cell": false,
+        "ntfy_topic": "",
+        "toggle_uc": false,
+        "toggle_ack": false,
+        "set_ext": "keep",
+        "set_ask_signopts": false
+    })
 }
 
 pub fn settings() -> serde_json::Value {
