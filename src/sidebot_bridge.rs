@@ -89,28 +89,36 @@ pub fn build_state(app: &App) -> Json {
 
     let ids_arr = snap["app_ids"].as_array().map(|a| a.len()).unwrap_or(0);
     let certs_arr = snap["certs"].as_array().map(|a| a.len()).unwrap_or(0);
+    let auto_on = settings["set_auto"].as_bool().or_else(|| settings["toggle_autorefresh"].as_bool()).unwrap_or(false);
+    let auto_days = settings["auto_days"].as_u64().unwrap_or(5);
+    let auto_hours = settings["auto_hours"].as_u64().unwrap_or(1);
+    let auto_mins = settings["auto_mins"].as_u64().unwrap_or(60);
+    let ask_opts = settings["set_ask_signopts"].as_bool().unwrap_or(false);
+    let uc_on = settings["toggle_uc"].as_bool().unwrap_or(false);
+    let cell_on = settings["set_cell"].as_bool().unwrap_or(false);
+    let ntfy_topic = settings["ntfy_topic"].as_str().unwrap_or("").to_string();
 
     json!({
         "v": 1,
         "minis": true,
         "local_only": true,
         "backend": "rust",
-        "uc": { "on": false },
-        "cell": false,
-        "ntfy_topic": "",
+        "uc": { "on": uc_on },
+        "cell": cell_on,
+        "ntfy_topic": ntfy_topic,
         "cell_delays": { "off": 0, "on": 0 },
         "cell_names": { "off": "TurnOffData", "on": "TurnOnData" },
         "auto": {
-            "on": false,
-            "days": 5,
-            "hours": 1,
-            "mins": 60,
+            "on": auto_on,
+            "days": auto_days,
+            "hours": auto_hours,
+            "mins": auto_mins,
             "last": "",
             "n": 0,
             "log": [],
             "apps": []
         },
-        "ask": false,
+        "ask": ask_opts,
         "ids": {
             "used": ids_arr,
             "left": 10usize.saturating_sub(ids_arr),
@@ -141,7 +149,7 @@ pub fn build_state(app: &App) -> Json {
         "lang": lang,
         "langs": ["uk", "en", "ru", "de"],
         "has_pairing": paired,
-        "pairing_path": state::path("pairing").to_string_lossy().to_string(),
+        "pairing_path": crate::pairing::flow::record_path().to_string_lossy().to_string(),
         "anisette_url": anisette,
         "device_udid": udid,
         "srcs": srcs
@@ -168,11 +176,7 @@ pub fn job_status(app: &App) -> Json {
     let ask = &snap["question"];
     let pcode = snap["pairing_code"].as_str().unwrap_or("");
     let base_text = if step.is_empty() { title } else { step };
-    let full_text = if !pcode.is_empty() {
-        format!("{base_text}\n🔑 PIN: {pcode}")
-    } else {
-        base_text.to_string()
-    };
+    let full_text = base_text.to_string();
 
     if let Some(e) = err {
         let rec = crate::log::recent();
@@ -294,15 +298,47 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             });
             json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
-        "logout_profile" => {
+        "logout_profile" | "delete_profile" => {
             app.sign_out().await;
             json!({ "ok": true, "state": build_state(app) })
         }
         "install_url" | "install_program" | "install" => {
-            let url = req["url"].as_str().unwrap_or("").to_string();
-            let target = req["target"].as_str().unwrap_or("").to_string();
+            let mut url = req["url"].as_str().unwrap_or("").to_string();
+            let bundle = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").to_string();
+            let target = req["target"].as_str().or_else(|| req["dest"].as_str()).unwrap_or("").to_string();
+            let s = state::settings();
+            let sign_opts = req.get("sign_opts");
+            let rm_ext = sign_opts.and_then(|o| o["remove_extensions"].as_bool())
+                .or_else(|| s["remove_extensions"].as_bool()).unwrap_or(false);
+            let inc_mem = sign_opts.and_then(|o| o["increased_memory"].as_bool())
+                .or_else(|| s["increased_memory"].as_bool()).unwrap_or(false);
+            let opts = install::Options {
+                remove_extensions: rm_ext,
+                increased_memory: inc_mem,
+                ..install::Options::default()
+            };
+            if url.is_empty() && !bundle.is_empty() {
+                let cat = app.catalog();
+                if let Some(arr) = cat["apps"].as_array() {
+                    if let Some(found) = arr.iter().find(|a| a["bundle_id"].as_str() == Some(bundle.as_str())) {
+                        url = found["download_url"].as_str()
+                            .or_else(|| found["versions"].as_array().and_then(|v| v.first()).and_then(|v| v["download_url"].as_str()))
+                            .unwrap_or("").to_string();
+                    }
+                }
+                if url.is_empty() {
+                    app.spawn("Install App", None, move |ap| async move {
+                        if target.to_lowercase().contains("livecontainer") {
+                            ap.lc_install(&bundle, 0).await
+                        } else {
+                            ap.install_version(&bundle, 0, opts, install::Reuse::default()).await
+                        }
+                    });
+                    return json!({ "ok": true, "job": "1", "jid": "1", "async": true });
+                }
+            }
             if url.is_empty() {
-                return json!({ "ok": false, "error": "URL required" });
+                return json!({ "ok": false, "error": "URL or bundle required", "text": "URL or bundle required" });
             }
             app.spawn("Install IPA", None, move |ap| async move {
                 ap.step("Downloading IPA…");
@@ -318,7 +354,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 if target.to_lowercase().contains("livecontainer") {
                     ap.lc_install_local(&p).await
                 } else {
-                    ap.install_local(&p, install::Options::default(), install::Reuse::default()).await
+                    ap.install_local(&p, opts, install::Reuse::default()).await
                 }
             });
             json!({ "ok": true, "job": "1", "jid": "1", "async": true })
@@ -456,6 +492,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             }
         }
         "pairing_delete" => {
+            let _ = std::fs::remove_file(crate::pairing::flow::record_path());
             let _ = std::fs::remove_file(state::path("pairing"));
             json!({ "ok": true, "state": build_state(app) })
         }
@@ -475,9 +512,26 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             }
             json!({ "ok": true, "programs": list, "apps": list })
         }
-        "set_auto" | "toggle_autorefresh" | "set_ext" | "set_ask_signopts" | "sign_opts_set" | "set_cell" | "set_ntfy" => {
+        "test_ntfy" => {
+            let topic = req["topic"].as_str()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .or_else(|| state::settings()["ntfy_topic"].as_str().map(|s| s.to_string()))
+                .unwrap_or_default();
+            if topic.is_empty() {
+                return json!({ "ok": false, "text": "Вкажи ntfy topic" });
+            }
+            let url = format!("https://ntfy.sh/{topic}");
+            match crate::store::client().post(&url).body("SideBot test notification").send().await {
+                Ok(r) if r.status().is_success() => json!({ "ok": true, "text": "✅ Тестове сповіщення надіслано" }),
+                Ok(r) => json!({ "ok": false, "text": format!("ntfy HTTP {}", r.status()) }),
+                Err(e) => json!({ "ok": false, "text": format!("ntfy error: {e}") }),
+            }
+        }
+        "set_auto" | "toggle_autorefresh" | "set_ext" | "set_ask_signopts" | "sign_opts_set" | "set_cell" | "set_ntfy" | "toggle_uc" | "toggle_ack" => {
             let mut s = state::settings();
             if let Some(v) = req.get("on") { s[act] = v.clone(); }
+            if let Some(v) = req.get("topic") { s["ntfy_topic"] = v.clone(); }
             if let Some(v) = req.get("days") { s["auto_days"] = v.clone(); }
             if let Some(v) = req.get("hours") { s["auto_hours"] = v.clone(); }
             if let Some(v) = req.get("mins") { s["auto_mins"] = v.clone(); }
@@ -515,5 +569,108 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             json!({ "ok": false, "text": "Not supported in rootshell WASI sandbox" })
         }
         _ => json!({ "ok": true, "state": build_state(app) }),
+    }
+}
+
+fn pct_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            b' ' => out.push_str("%20"),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+pub async fn handle_appstore(app: &App, ep: &str, req: &Json) -> Json {
+    match ep {
+        "auth" => {
+            let act = req["action"].as_str().unwrap_or("status");
+            match act {
+                "status" => {
+                    let snap = app.snapshot();
+                    let signed_in = snap["setup"]["signed_in"].as_bool().unwrap_or(false);
+                    let apple_id = snap["setup"]["apple_id"].as_str().unwrap_or("");
+                    let profs = if signed_in && !apple_id.is_empty() {
+                        vec![json!({ "id": "default", "apple_id": apple_id, "label": apple_id, "active": true })]
+                    } else {
+                        vec![]
+                    };
+                    json!({
+                        "ok": true,
+                        "signed_in": signed_in,
+                        "apple_id": apple_id,
+                        "profiles": profs,
+                        "need_2fa": !snap["question"].is_null()
+                    })
+                }
+                "login" | "profile_edit" => {
+                    let email = req["email"].as_str().or_else(|| req["apple_id"].as_str()).unwrap_or("").to_string();
+                    let pass = req["password"].as_str().unwrap_or("").to_string();
+                    if email.is_empty() || pass.is_empty() {
+                        return json!({ "ok": false, "error": "Email and password required" });
+                    }
+                    app.spawn("Apple ID", None, move |ap| async move {
+                        ap.login(email, pass).await
+                    });
+                    json!({ "ok": true, "need_2fa": false, "async": true })
+                }
+                "code" => {
+                    let code = req["code"].as_str().unwrap_or("").to_string();
+                    let snap = app.snapshot();
+                    if let Some(ask_id) = snap["question"]["id"].as_u64() {
+                        app.answer(ask_id, Some(code));
+                    }
+                    json!({ "ok": true })
+                }
+                "logout" | "profile_delete" => {
+                    app.sign_out().await;
+                    json!({ "ok": true, "signed_in": false })
+                }
+                _ => json!({ "ok": true }),
+            }
+        }
+        "log" => {
+            let rec = crate::log::recent();
+            json!({ "ok": true, "log": rec.join("\n") })
+        }
+        "search" | "charts" => {
+            let q = req["query"].as_str().unwrap_or("app");
+            let country = req["country"].as_str().unwrap_or("us");
+            let limit = req["limit"].as_u64().unwrap_or(25);
+            let url = format!(
+                "https://itunes.apple.com/search?term={}&country={}&entity=software&limit={}",
+                pct_encode(q),
+                pct_encode(country),
+                limit
+            );
+            match crate::store::client().get(&url).send().await {
+                Ok(r) => match r.json::<Json>().await {
+                    Ok(j) => {
+                        let items = j["results"].as_array().cloned().unwrap_or_default();
+                        json!({ "ok": true, "results": items, "apps": items })
+                    }
+                    Err(e) => json!({ "ok": false, "error": format!("iTunes JSON: {e}") }),
+                },
+                Err(e) => json!({ "ok": false, "error": format!("iTunes fetch: {e}") }),
+            }
+        }
+        "downloads" => {
+            let mut items = Vec::new();
+            if let Ok(rd) = std::fs::read_dir(state::path("ipas")) {
+                for ent in rd.flatten() {
+                    let p = ent.path();
+                    if p.extension().and_then(|e| e.to_str()) == Some("ipa") {
+                        let name = ent.file_name().to_string_lossy().to_string();
+                        let size = ent.metadata().map(|m| m.len()).unwrap_or(0);
+                        items.push(json!({ "file": name, "name": name, "size": size }));
+                    }
+                }
+            }
+            json!({ "ok": true, "items": items, "downloads": items })
+        }
+        _ => json!({ "ok": false, "error": format!("Unsupported endpoint in rootshell: {ep}") }),
     }
 }

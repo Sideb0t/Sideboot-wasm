@@ -156,7 +156,7 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             | "/miniapp-api/state" | "/miniapp-api/status"
             | "/miniapp-api/2fa" | "/miniapp-api/2fa-choice" | "/miniapp-api/revoke"
             | "/miniapp-pairing-export" | "/miniapp-pairing" | "/miniapp-upload" | "/miniapp-botlog"
-    );
+    ) || route_no_q.starts_with("/appstore-api/");
     let rest = path.strip_prefix('/').unwrap_or(path);
     let (key, route) = if is_root_sidebot {
         ("", path)
@@ -291,6 +291,13 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
                 }
             }
             respond(&mut stream, "404 Not Found", "text/plain", b"No pairing file").await
+        }
+        ("POST", r) if r.starts_with("/appstore-api/") => {
+            used();
+            let ep = r.trim_start_matches("/appstore-api/");
+            let request: Json = serde_json::from_slice(&body).unwrap_or(Json::Null);
+            let reply = crate::sidebot_bridge::handle_appstore(&app, ep, &request).await;
+            respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await
         }
         // Another run's check that this store answers (main.rs).
         ("GET", "/api/ping") => {
