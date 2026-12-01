@@ -97,6 +97,8 @@ pub fn build_state(app: &App) -> Json {
     let uc_on = settings["toggle_uc"].as_bool().unwrap_or(false);
     let cell_on = settings["set_cell"].as_bool().unwrap_or(false);
     let ntfy_topic = settings["ntfy_topic"].as_str().unwrap_or("").to_string();
+    let auto_last = settings["auto_last"].as_str().unwrap_or("").to_string();
+    let auto_n = settings["auto_n"].as_u64().unwrap_or(0);
 
     json!({
         "v": 1,
@@ -113,8 +115,8 @@ pub fn build_state(app: &App) -> Json {
             "days": auto_days,
             "hours": auto_hours,
             "mins": auto_mins,
-            "last": "",
-            "n": 0,
+            "last": auto_last,
+            "n": auto_n,
             "log": [],
             "apps": []
         },
@@ -566,7 +568,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             }
             json!({ "ok": true, "programs": list, "apps": list })
         }
-        "test_ntfy" => {
+        "test_ntfy" | "test_cell_notify" => {
             let topic = req["topic"].as_str()
                 .map(|s| s.trim().to_string())
                 .filter(|s| !s.is_empty())
@@ -576,11 +578,27 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 return json!({ "ok": false, "text": "Вкажи ntfy topic" });
             }
             let url = format!("https://ntfy.sh/{topic}");
-            match crate::store::client().post(&url).body("SideBot test notification").send().await {
+            let msg = if act == "test_cell_notify" { "SideBot cell refresh trigger" } else { "SideBot test notification" };
+            match crate::store::client().post(&url).body(msg).send().await {
                 Ok(r) if r.status().is_success() => json!({ "ok": true, "text": "✅ Тестове сповіщення надіслано" }),
                 Ok(r) => json!({ "ok": false, "text": format!("ntfy HTTP {}", r.status()) }),
                 Err(e) => json!({ "ok": false, "text": format!("ntfy error: {e}") }),
             }
+        }
+        "cert_use" => {
+            match app.lc_certificate().await {
+                Ok(m) => json!({ "ok": true, "text": m }),
+                Err(e) => json!({ "ok": false, "error": e, "text": e }),
+            }
+        }
+        "reset_uc" => {
+            let mut s = state::settings();
+            s["toggle_uc"] = json!(false);
+            let _ = state::save_settings(&s);
+            json!({ "ok": true, "state": build_state(app) })
+        }
+        "toggle_source" | "set_backend" | "sign_dylib_remove" | "deactivate_app" | "reactivate_app" => {
+            json!({ "ok": true, "state": build_state(app) })
         }
         "set_auto" | "toggle_autorefresh" | "set_ext" | "set_ask_signopts" | "sign_opts_set" | "set_cell" | "set_ntfy" | "toggle_uc" | "toggle_ack" => {
             let mut s = state::settings();
@@ -727,6 +745,74 @@ pub async fn handle_appstore(app: &App, ep: &str, req: &Json) -> Json {
             }
             json!({ "ok": true, "items": items, "downloads": items })
         }
+        "versions" => {
+            let appid = req["appid"].as_u64().unwrap_or(0);
+            let country = req["country"].as_str().unwrap_or("us");
+            if appid == 0 {
+                return json!({ "ok": true, "versions": [] });
+            }
+            let url = format!("https://itunes.apple.com/lookup?id={appid}&country={}", pct_encode(country));
+            match crate::store::client().get(&url).send().await {
+                Ok(r) => match r.json::<Json>().await {
+                    Ok(j) => {
+                        let ver = j["results"].as_array().and_then(|a| a.first()).and_then(|x| x["version"].as_str()).unwrap_or("");
+                        let vers = if ver.is_empty() { vec![] } else { vec![json!({ "version": ver })] };
+                        json!({ "ok": true, "appid": appid, "versions": vers })
+                    }
+                    Err(e) => json!({ "ok": false, "error": format!("iTunes lookup: {e}") }),
+                },
+                Err(e) => json!({ "ok": false, "error": format!("iTunes lookup: {e}") }),
+            }
+        }
         _ => json!({ "ok": false, "error": format!("Unsupported endpoint in rootshell: {ep}") }),
     }
+}
+
+pub fn start_auto_refresh_loop(app: App) {
+    crate::rt::spawn(async move {
+        let mut last_run = std::time::Instant::now();
+        loop {
+            crate::rt::time::sleep(std::time::Duration::from_secs(60)).await;
+            let s = state::settings();
+            let on = s["set_auto"].as_bool().or_else(|| s["toggle_autorefresh"].as_bool()).unwrap_or(false);
+            if !on || app.busy() {
+                continue;
+            }
+            let mins = s["auto_mins"].as_u64().filter(|&m| m > 0)
+                .unwrap_or_else(|| s["auto_hours"].as_u64().unwrap_or(1).max(1) * 60);
+            if last_run.elapsed() < std::time::Duration::from_secs(mins * 60) {
+                continue;
+            }
+            last_run = std::time::Instant::now();
+            let topic = s["ntfy_topic"].as_str().unwrap_or("").trim().to_string();
+            let cell = s["set_cell"].as_bool().unwrap_or(false);
+            if cell && !topic.is_empty() {
+                let _ = crate::store::client().post(format!("https://ntfy.sh/{topic}"))
+                    .body("SideBot: auto-refresh started").send().await;
+            }
+            crate::logf!("auto-refresh: starting scheduled refresh");
+            let res = app.refresh_all().await;
+            let mut s2 = state::settings();
+            let n = s2["auto_n"].as_u64().unwrap_or(0) + 1;
+            s2["auto_n"] = json!(n);
+            s2["auto_last"] = json!(match &res {
+                Ok(m) => format!("✅ {m}"),
+                Err(e) => format!("❌ {e}"),
+            });
+            let _ = state::save_settings(&s2);
+            match &res {
+                Ok(m) => {
+                    crate::rootshell::osc::notify("SideBot Auto-Refresh", m);
+                    if !topic.is_empty() {
+                        let _ = crate::store::client().post(format!("https://ntfy.sh/{topic}"))
+                            .body(format!("SideBot auto-refresh OK: {m}")).send().await;
+                    }
+                }
+                Err(e) => {
+                    crate::logf!("auto-refresh error: {e}");
+                    crate::rootshell::osc::notify("SideBot Auto-Refresh Error", e);
+                }
+            }
+        }
+    });
 }

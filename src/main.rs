@@ -451,6 +451,7 @@ async fn serve() -> Result<(), String> {
     say(&style(DIM, "It quits after 3 idle minutes,"));
     say(&style(DIM, "with ⏻ on its page or Ctrl-C."));
     let store = app::App::new();
+    sidebot_bridge::start_auto_refresh_loop(store.clone());
     web::serve(store, listener).await;
     Ok(())
 }
