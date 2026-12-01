@@ -278,11 +278,11 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
         }
         ("GET", "/miniapp-pairing-export") => {
             if let Ok(exp) = app.export_pairing() {
-                if let Some(b64) = exp["data"].as_str() {
+                if let Some(b64) = exp["base64"].as_str().or_else(|| exp["data"].as_str()) {
                     if let Ok(raw) = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, b64) {
-                        let name = exp["name"].as_str().unwrap_or("pairing.plist");
+                        let name = exp["name"].as_str().unwrap_or("SideBot-Pairing.plist");
                         let head = format!(
-                            "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"{name}\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                            "HTTP/1.1 200 OK\r\nContent-Type: application/x-plist\r\nContent-Disposition: attachment; filename=\"{name}\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                             raw.len()
                         );
                         let _ = stream.write_all(head.as_bytes()).await;
