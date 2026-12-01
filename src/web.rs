@@ -155,7 +155,7 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             | "/miniapp-api/state" | "/miniapp-api/status"
             | "/miniapp-api/2fa" | "/miniapp-api/2fa-choice" | "/miniapp-api/revoke"
             | "/miniapp-pairing-export" | "/miniapp-pairing" | "/miniapp-pairing-push" | "/miniapp-upload" | "/miniapp-botlog"
-            | "/pair-pc" | "/pair-mac.command" | "/pair-win.bat"
+            | "/pair-pc" | "/pair-mac.command" | "/pair-win.bat" | "/icon"
     ) || route_no_q.starts_with("/appstore-api/");
     let rest = path.strip_prefix('/').unwrap_or(path);
     let (key, route) = if is_root_sidebot {

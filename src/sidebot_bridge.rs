@@ -55,7 +55,12 @@ pub fn build_state(app: &App) -> Json {
             let n = item["name"].as_str().unwrap_or(b);
             let v = item["version"].as_str().unwrap_or("");
             let exp = item["expires"].as_u64().unwrap_or(0);
-            let icon = item["icon_url"].as_str().unwrap_or("");
+            let raw_icon = item["icon_url"].as_str().unwrap_or("");
+            let icon = if raw_icon.is_empty() || raw_icon.starts_with("http://") || raw_icon.starts_with("https://") || raw_icon.starts_with("/icon") {
+                raw_icon.to_string()
+            } else {
+                format!("/icon?u={}", pct_encode(raw_icon))
+            };
             apps.push(json!({
                 "b": b,
                 "n": n,
@@ -686,7 +691,19 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         }
         "set_auto" | "toggle_autorefresh" | "set_ext" | "set_ask_signopts" | "sign_opts_set" | "set_cell" | "set_ntfy" | "toggle_uc" | "toggle_ack" => {
             let mut s = state::settings();
-            if let Some(v) = req.get("on") { s[act] = v.clone(); }
+            if act == "toggle_autorefresh" {
+                let next = req.get("on").and_then(|v| v.as_bool()).unwrap_or_else(|| {
+                    !(s["set_auto"].as_bool().or_else(|| s["toggle_autorefresh"].as_bool()).unwrap_or(false))
+                });
+                s["set_auto"] = json!(next);
+                s["toggle_autorefresh"] = json!(next);
+                if next && s["auto_last"].as_str().unwrap_or("").is_empty() {
+                    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+                    s["auto_last"] = json!(iso_from_unix(secs));
+                }
+            } else if let Some(v) = req.get("on") {
+                s[act] = v.clone();
+            }
             if let Some(v) = req.get("topic") { s["ntfy_topic"] = v.clone(); }
             if let Some(v) = req.get("days") { s["auto_days"] = v.clone(); }
             if let Some(v) = req.get("hours") { s["auto_hours"] = v.clone(); }
@@ -879,10 +896,8 @@ pub fn start_auto_refresh_loop(app: App) {
             let mut s2 = state::settings();
             let n = s2["auto_n"].as_u64().unwrap_or(0) + 1;
             s2["auto_n"] = json!(n);
-            s2["auto_last"] = json!(match &res {
-                Ok(m) => format!("✅ {m}"),
-                Err(e) => format!("❌ {e}"),
-            });
+            let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            s2["auto_last"] = json!(iso_from_unix(secs));
             let _ = state::save_settings(&s2);
             match &res {
                 Ok(m) => {
