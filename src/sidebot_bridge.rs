@@ -163,7 +163,7 @@ pub fn job_status(app: &App) -> Json {
     let title = task["title"].as_str().unwrap_or("");
     let step = task["step"].as_str().unwrap_or("");
     let pct = task["pct"].as_u64().unwrap_or(0);
-    let err = task["error"].as_str();
+    let err = task["error"].as_str().filter(|s| !s.is_empty());
     let done = task["done"].as_bool().unwrap_or(false);
     let ask = &snap["question"];
     let pcode = snap["pairing_code"].as_str().unwrap_or("");
