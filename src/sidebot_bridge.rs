@@ -73,7 +73,13 @@ pub fn build_state(app: &App) -> Json {
         }
     }
 
-    let mut srcs = Vec::new();
+    let mut srcs = vec![json!({
+        "id": "flekstore",
+        "n": "FlekStore",
+        "u": "https://nestapi.flekstore.com",
+        "k": "flekstore",
+        "e": true
+    })];
     if let Some(list) = cat["sources"].as_array() {
         for s in list {
             let url = s["url"].as_str().unwrap_or("");
@@ -587,25 +593,65 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             json!({ "ok": true, "state": build_state(app) })
         }
         "list_programs" | "search_programs" => {
-            let q = req["q"].as_str().unwrap_or("").to_lowercase();
+            let q = req["q"].as_str().or_else(|| req["query"].as_str()).unwrap_or("").trim().to_string();
+            let ql = q.to_lowercase();
+            let off = req["offset"].as_u64().unwrap_or(0) as usize;
+            let lim = req["limit"].as_u64().unwrap_or(30) as usize;
             let mut cat = app.catalog();
             if cat["apps"].as_array().map(|a| a.is_empty()).unwrap_or(true) {
                 app.refresh_catalog();
                 crate::rt::time::sleep(std::time::Duration::from_millis(1200)).await;
                 cat = app.catalog();
             }
-            let mut list = Vec::new();
+            let mut all_items = Vec::new();
+            let flek_url = if q.is_empty() {
+                "https://nestapi.flekstore.com/apps?filter=updates&page=0".to_string()
+            } else {
+                format!("https://nestapi.flekstore.com/apps?filter=updates&page=0&search={}", pct_encode(&q))
+            };
+            if let Ok(resp) = crate::store::client().get(&flek_url).send().await {
+                if let Ok(arr) = resp.json::<Vec<Json>>().await {
+                    for e in arr {
+                        let name = e["name"].as_str().unwrap_or("").to_string();
+                        if name.is_empty() { continue; }
+                        let fid = e["id"].as_u64().unwrap_or(0);
+                        let icon = e["icon"].as_str().or_else(|| e["iconURL"].as_str()).unwrap_or("").to_string();
+                        let ver = e["version"].as_str().unwrap_or("").to_string();
+                        let dl = e["ipa"].as_str().or_else(|| e["downloadURL"].as_str()).unwrap_or("").to_string();
+                        all_items.push(json!({
+                            "name": name,
+                            "bundle": format!("com.flekstore.app.{fid}"),
+                            "bundle_id": format!("com.flekstore.app.{fid}"),
+                            "version": ver,
+                            "icon": icon,
+                            "source": "FlekStore",
+                            "url": dl
+                        }));
+                    }
+                }
+            }
             if let Some(arr) = cat["apps"].as_array() {
                 for a in arr {
                     let name = a["name"].as_str().unwrap_or("");
                     let bid = a["bundle_id"].as_str().unwrap_or("");
-                    if !q.is_empty() && !name.to_lowercase().contains(&q) && !bid.to_lowercase().contains(&q) {
+                    if !ql.is_empty() && !name.to_lowercase().contains(&ql) && !bid.to_lowercase().contains(&ql) {
                         continue;
                     }
-                    list.push(a.clone());
+                    all_items.push(json!({
+                        "name": name,
+                        "bundle": bid,
+                        "bundle_id": bid,
+                        "version": a["version"].as_str().unwrap_or(""),
+                        "icon": a["icon"].as_str().or_else(|| a["icon_url"].as_str()).unwrap_or(""),
+                        "source": a["source"].as_str().unwrap_or("Repo"),
+                        "subtitle": a["subtitle"].as_str().unwrap_or("")
+                    }));
                 }
             }
-            json!({ "ok": true, "programs": list, "apps": list })
+            let total = all_items.len();
+            let slice: Vec<Json> = all_items.into_iter().skip(off).take(lim).collect();
+            let more = off + slice.len() < total;
+            json!({ "ok": true, "items": slice, "more": more, "programs": slice, "apps": slice })
         }
         "pairing_pull" => {
             let code = req["code"].as_str().unwrap_or("").trim();
