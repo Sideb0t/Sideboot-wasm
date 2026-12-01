@@ -4549,12 +4549,13 @@ if(!S.loaded){ refreshState(); }
       var pPath = (typeof S !== 'undefined' && S.pairing_path) ? S.pairing_path : '';
       var statusTxt = (hasP && (!pairMsg || pairMsg === t('pBad'))) ? t('pOk') : (pairMsg || (hasP ? t('pOk') : t('pMissing')));
       if(pPath) statusTxt += '<div style="margin-top:6px;font-size:12px;opacity:.7;word-break:break-all">' + pPath + '</div>';
+      var pWifiLabel = _l4('🔗 Бездротовий (iOS 27+)','🔗 Беспроводной (iOS 27+)','🔗 Kabellos (iOS 27+)','🔗 Wireless (iOS 27+)');
       body.innerHTML = '<div class="ob-badge">🔗</div>'
         + '<h2 class="ob-title">' + t('pTitle') + '</h2>'
         + '<p class="ob-desc">' + t('pDesc') + '</p>'
         + '<div class="ob-card" id="obPairCard">' + statusTxt + '</div>'
         + '<div class="ob-card hidden" id="obUsbGuide" style="margin-top:10px;text-align:left;font-size:12px;line-height:1.45">'
-        + '<div style="font-weight:700;margin-bottom:6px;color:#60a5fa">' + _l4('🔌 Для iOS 17–18 (через ПК або Mac)','🔌 Для iOS 17–18 (через ПК или Mac)','🔌 Für iOS 17–18 (PC oder Mac)','🔌 For iOS 17–18 (PC or Mac)') + '</div>'
+        + '<div style="font-weight:700;margin-bottom:6px;color:#60a5fa">' + _l4('🔌 Для iOS 17–26 (через ПК або Mac)','🔌 Для iOS 17–26 (через ПК или Mac)','🔌 Für iOS 17–26 (PC oder Mac)','🔌 For iOS 17–26 (PC or Mac)') + '</div>'
         + '<div>' + _l4('1. Підключи iPhone по кабелю до ПК/Mac і натисни «Довіряти».','1. Подключи iPhone по кабелю к ПК/Mac и нажми «Доверять».','1. Verbinde das iPhone per Kabel und tippe auf „Vertrauen“.','1. Connect iPhone via USB cable and tap Trust.') + '</div>'
         + '<div>' + _l4('2. Запусти команду в терміналі (Mac/Linux/Windows) — файл сам прилетить сюди по Wi-Fi:','2. Запусти команду в терминале (Mac/Linux/Windows) — файл сам прилетит сюда по Wi-Fi:','2. Führe diesen Befehl im Terminal aus — die Datei landet automatisch hier:','2. Run this command on PC/Mac — the pairing file will arrive here over Wi-Fi:') + '</div>'
         + '<pre id="obUsbCmd" style="margin:8px 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.45);overflow-x:auto;font-size:11px;white-space:pre-wrap;word-break:break-all"></pre>'
@@ -4562,10 +4563,10 @@ if(!S.loaded){ refreshState(); }
         + '<div style="margin-top:6px;opacity:.75">' + _l4('Також можна завантажити готовий .mobiledevicepairing або .plist від SideStore / Jitterbug кнопкою «Файл».','Также можно загрузить готовый .mobiledevicepairing или .plist от SideStore / Jitterbug кнопкой «Файл».','Oder lade eine vorhandene .mobiledevicepairing / .plist über „Datei“ hoch.','Or upload an existing .mobiledevicepairing / .plist from SideStore / Jitterbug.') + '</div>'
         + '</div>';
       foot.innerHTML = '<div style="display:flex;gap:8px;width:100%">'
-        + '<button class="ob-btn sec" id="obPairWifi" style="flex:1;font-size:14px;padding:12px 8px">' + t('pWifi') + '</button>'
+        + '<button class="ob-btn sec" id="obPairWifi" style="flex:1;font-size:14px;padding:12px 8px">' + pWifiLabel + '</button>'
         + '<button class="ob-btn sec" id="obPickPair" style="flex:1;font-size:14px;padding:12px 8px">' + t('pUpload') + '</button>'
         + '</div>'
-        + '<button class="ob-btn sec" id="obUsbBtn" style="font-size:13px;padding:10px;width:100%">🔌 ' + _l4('iOS 17–18 (ПК / Mac / Інструкція)','iOS 17–18 (ПК / Mac / Инструкция)','iOS 17–18 (PC / Mac / Anleitung)','iOS 17–18 (PC / Mac / Guide)') + '</button>'
+        + '<button class="ob-btn sec" id="obUsbBtn" style="font-size:13px;padding:10px;width:100%">🔌 ' + _l4('iOS 17–26 (ПК / Mac / Інструкція)','iOS 17–26 (ПК / Mac / Инструкция)','iOS 17–26 (PC / Mac / Anleitung)','iOS 17–26 (PC / Mac / Guide)') + '</button>'
         + (hasP ? '<div style="display:flex;gap:8px;width:100%"><button class="ob-btn sec" id="obExpPair" style="flex:1;font-size:13px;padding:10px">⬇️ Export .plist</button><button class="ob-btn sec" id="obDelPair" style="flex:1;font-size:13px;padding:10px;color:#ff453a">🗑️ Delete</button></div>' : '')
         + '<button class="ob-btn" id="obNext">' + (hasP ? t('next') : t('skip')) + '</button>';
       var _ub = document.getElementById('obUsbBtn');

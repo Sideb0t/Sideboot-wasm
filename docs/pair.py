@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SideBot iOS 17-18 USB Pairing Helper
+SideBot iOS 17-26 USB Pairing Helper
 Creates a lockdown pairing over USB and pushes it directly to SideBot over Wi-Fi.
 Usage:
   python3 pair.py http://<IPHONE_IP>:<PORT>/miniapp-pairing-push
