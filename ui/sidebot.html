@@ -4552,13 +4552,40 @@ if(!S.loaded){ refreshState(); }
       body.innerHTML = '<div class="ob-badge">🔗</div>'
         + '<h2 class="ob-title">' + t('pTitle') + '</h2>'
         + '<p class="ob-desc">' + t('pDesc') + '</p>'
-        + '<div class="ob-card" id="obPairCard">' + statusTxt + '</div>';
+        + '<div class="ob-card" id="obPairCard">' + statusTxt + '</div>'
+        + '<div class="ob-card hidden" id="obUsbGuide" style="margin-top:10px;text-align:left;font-size:12px;line-height:1.45">'
+        + '<div style="font-weight:700;margin-bottom:6px;color:#60a5fa">' + _l4('🔌 Для iOS 17–18 (через ПК або Mac)','🔌 Для iOS 17–18 (через ПК или Mac)','🔌 Für iOS 17–18 (PC oder Mac)','🔌 For iOS 17–18 (PC or Mac)') + '</div>'
+        + '<div>' + _l4('1. Підключи iPhone по кабелю до ПК/Mac і натисни «Довіряти».','1. Подключи iPhone по кабелю к ПК/Mac и нажми «Доверять».','1. Verbinde das iPhone per Kabel und tippe auf „Vertrauen“.','1. Connect iPhone via USB cable and tap Trust.') + '</div>'
+        + '<div>' + _l4('2. Запусти команду в терміналі (Mac/Linux/Windows) — файл сам прилетить сюди по Wi-Fi:','2. Запусти команду в терминале (Mac/Linux/Windows) — файл сам прилетит сюда по Wi-Fi:','2. Führe diesen Befehl im Terminal aus — die Datei landet automatisch hier:','2. Run this command on PC/Mac — the pairing file will arrive here over Wi-Fi:') + '</div>'
+        + '<pre id="obUsbCmd" style="margin:8px 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.45);overflow-x:auto;font-size:11px;white-space:pre-wrap;word-break:break-all"></pre>'
+        + '<button class="ob-btn sec" id="obCopyUsbCmd" style="padding:8px 10px;font-size:12px;width:100%">📋 ' + _l4('Скопіювати команду','Скопировать команду','Befehl kopieren','Copy command') + '</button>'
+        + '<div style="margin-top:6px;opacity:.75">' + _l4('Також можна завантажити готовий .mobiledevicepairing або .plist від SideStore / Jitterbug кнопкою «Файл».','Также можно загрузить готовый .mobiledevicepairing или .plist от SideStore / Jitterbug кнопкой «Файл».','Oder lade eine vorhandene .mobiledevicepairing / .plist über „Datei“ hoch.','Or upload an existing .mobiledevicepairing / .plist from SideStore / Jitterbug.') + '</div>'
+        + '</div>';
       foot.innerHTML = '<div style="display:flex;gap:8px;width:100%">'
         + '<button class="ob-btn sec" id="obPairWifi" style="flex:1;font-size:14px;padding:12px 8px">' + t('pWifi') + '</button>'
         + '<button class="ob-btn sec" id="obPickPair" style="flex:1;font-size:14px;padding:12px 8px">' + t('pUpload') + '</button>'
         + '</div>'
+        + '<button class="ob-btn sec" id="obUsbBtn" style="font-size:13px;padding:10px;width:100%">🔌 ' + _l4('iOS 17–18 (ПК / Mac / Інструкція)','iOS 17–18 (ПК / Mac / Инструкция)','iOS 17–18 (PC / Mac / Anleitung)','iOS 17–18 (PC / Mac / Guide)') + '</button>'
         + (hasP ? '<div style="display:flex;gap:8px;width:100%"><button class="ob-btn sec" id="obExpPair" style="flex:1;font-size:13px;padding:10px">⬇️ Export .plist</button><button class="ob-btn sec" id="obDelPair" style="flex:1;font-size:13px;padding:10px;color:#ff453a">🗑️ Delete</button></div>' : '')
         + '<button class="ob-btn" id="obNext">' + (hasP ? t('next') : t('skip')) + '</button>';
+      var _ub = document.getElementById('obUsbBtn');
+      var _ug = document.getElementById('obUsbGuide');
+      var _uc = document.getElementById('obUsbCmd');
+      var _uk = document.getElementById('obCopyUsbCmd');
+      if(_uc){
+        var _port = location.port ? (':' + location.port) : '';
+        var _host = (typeof S !== 'undefined' && S.lan_ip) ? ('http://' + S.lan_ip + _port) : (location.origin || 'http://127.0.0.1:49152');
+        var _pushUrl = _host + '/miniapp-pairing-push';
+        _uc.textContent = 'curl -fsSL https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/pair.py -o pair.py && python3 pair.py ' + _pushUrl;
+      }
+      if(_ub && _ug){ _ub.onclick = function(){ _ug.classList.toggle('hidden'); }; }
+      if(_uk && _uc){
+        _uk.onclick = function(){
+          try{ navigator.clipboard.writeText(_uc.textContent); }catch(e){}
+          _uk.textContent = '✅ ' + _l4('Скопійовано!','Скопировано!','Kopiert!','Copied!');
+          setTimeout(function(){ _uk.textContent = '📋 ' + _l4('Скопіювати команду','Скопировать команду','Befehl kopieren','Copy command'); }, 2000);
+        };
+      }
       function runPairAction(act){
         pairMsg = t('pWait');
         var _pc = body.querySelector('#obPairCard');

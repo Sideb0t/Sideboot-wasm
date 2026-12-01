@@ -155,7 +155,7 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             | "/miniapp-state" | "/miniapp-api" | "/miniapp-api/action"
             | "/miniapp-api/state" | "/miniapp-api/status"
             | "/miniapp-api/2fa" | "/miniapp-api/2fa-choice" | "/miniapp-api/revoke"
-            | "/miniapp-pairing-export" | "/miniapp-pairing" | "/miniapp-upload" | "/miniapp-botlog"
+            | "/miniapp-pairing-export" | "/miniapp-pairing" | "/miniapp-pairing-push" | "/miniapp-upload" | "/miniapp-botlog"
     ) || route_no_q.starts_with("/appstore-api/");
     let rest = path.strip_prefix('/').unwrap_or(path);
     let (key, route) = if is_root_sidebot {
@@ -211,6 +211,31 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
         used();
         let reply = miniapp_upload(&app, &mut stream, &buf[header_end..], length, true).await;
         used();
+        return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
+    }
+    if method == "POST" && (route == "/miniapp-pairing-push" || route.starts_with("/miniapp-pairing-push?")) {
+        used();
+        if length == 0 || length > 2 << 20 {
+            return respond(&mut stream, "400 Bad Request", "application/json", br#"{"ok":false,"text":"Invalid size"}"#).await;
+        }
+        let mut raw = buf[header_end..].to_vec();
+        while raw.len() < length {
+            let mut chunk = [0u8; 8192];
+            let Ok(n) = read_some(&mut stream, &mut chunk, BODY_WAIT).await else {
+                return respond(&mut stream, "408 Request Timeout", "application/json", br#"{"ok":false,"text":"Timeout"}"#).await;
+            };
+            if n == 0 { break; }
+            raw.extend_from_slice(&chunk[..n]);
+        }
+        let p = crate::pairing::flow::record_path();
+        if let Some(dir) = p.parent() { let _ = crate::rootshell::files::make_dirs(dir); }
+        let reply = match crate::state::write_private(&p, &raw) {
+            Ok(()) => {
+                crate::rootshell::osc::notify("SideBot", "✅ Файл парингу отримано з ПК!");
+                json!({ "ok": true, "pairing_path": p.display().to_string(), "text": "✅ Pairing saved!" })
+            }
+            Err(e) => json!({ "ok": false, "text": format!("Save error: {e}") }),
+        };
         return respond(&mut stream, "200 OK", "application/json", reply.to_string().as_bytes()).await;
     }
     if length > 1 << 20 {
@@ -848,10 +873,12 @@ async fn miniapp_upload(app: &App, stream: &mut TcpStream, first: &[u8], length:
         if file_bytes.is_empty() {
             return json!({ "ok": false, "text": "Pairing file is empty" });
         }
-        let p = crate::state::path("pairing");
+        let p = crate::pairing::flow::record_path();
+        if let Some(dir) = p.parent() { let _ = crate::rootshell::files::make_dirs(dir); }
         if let Err(e) = crate::state::write_private(&p, file_bytes) {
             return json!({ "ok": false, "text": format!("Save pairing error ({}): {e}", p.display()) });
         }
+        crate::rootshell::osc::notify("SideBot", "✅ Файл парингу збережено!");
         return json!({
             "ok": true,
             "pairing_path": p.display().to_string(),

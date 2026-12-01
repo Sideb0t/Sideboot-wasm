@@ -107,11 +107,17 @@ pub fn build_state(app: &App) -> Json {
     let auto_last = settings["auto_last"].as_str().unwrap_or("").to_string();
     let auto_n = settings["auto_n"].as_u64().unwrap_or(0);
 
+    let lan_ip = crate::mdns::own_addresses().0.into_iter()
+        .find(|ip| *ip != [127, 0, 0, 1] && *ip != [10, 7, 0, 1])
+        .map(|ip| format!("{}.{}.{}.{}", ip[0], ip[1], ip[2], ip[3]))
+        .unwrap_or_default();
+
     json!({
         "v": 1,
         "minis": true,
         "local_only": true,
         "backend": "rust",
+        "lan_ip": lan_ip,
         "uc": { "on": uc_on },
         "cell": cell_on,
         "ntfy_topic": ntfy_topic,
