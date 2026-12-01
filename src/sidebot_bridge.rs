@@ -253,6 +253,8 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             }
         }
         "pair_wifi" => {
+            let _ = std::fs::remove_file(crate::pairing::flow::record_path());
+            let _ = std::fs::remove_file(state::path("host.plist"));
             app.spawn("Pair", None, move |ap| async move {
                 ap.pair().await
             });
@@ -493,6 +495,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         }
         "pairing_delete" => {
             let _ = std::fs::remove_file(crate::pairing::flow::record_path());
+            let _ = std::fs::remove_file(state::path("host.plist"));
             let _ = std::fs::remove_file(state::path("pairing"));
             json!({ "ok": true, "state": build_state(app) })
         }
