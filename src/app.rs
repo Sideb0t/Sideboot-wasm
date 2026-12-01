@@ -183,6 +183,7 @@ impl App {
 
     /// Shows a question on the page and waits for the answer (None: cancelled).
     pub async fn ask(&self, kind: &str, title: &str, message: &str, options: &[&str]) -> Option<String> {
+        crate::rootshell::osc::notify("SideBot", &format!("🔔 {title}: {message}"));
         let (tx, rx) = oneshot::channel();
         {
             let mut i = self.inner.lock().unwrap();

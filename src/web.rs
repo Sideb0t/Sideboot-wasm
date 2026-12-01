@@ -867,7 +867,13 @@ async fn miniapp_upload(app: &App, stream: &mut TcpStream, first: &[u8], length:
     }
     let p = path.to_string_lossy().to_string();
     app.spawn("Install IPA", None, move |ap| async move {
-        ap.install_local(&p, crate::install::Options::default(), crate::install::Reuse::default()).await
+        crate::rootshell::osc::notify("SideBot", "⏳ Починаю встановлення IPA…");
+        let r = ap.install_local(&p, crate::install::Options::default(), crate::install::Reuse::default()).await;
+        match &r {
+            Ok(m) => crate::rootshell::osc::notify("SideBot", &format!("✅ Встановлено: {m}")),
+            Err(e) => crate::rootshell::osc::notify("SideBot", &format!("❌ Помилка встановлення: {e}")),
+        }
+        r
     });
     json!({
         "ok": true,
