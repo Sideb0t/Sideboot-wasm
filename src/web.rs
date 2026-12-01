@@ -73,7 +73,6 @@ async fn quit_when_idle(app: App) {
 /// Serves the page on `listener`: each connection in a task of its own.
 pub async fn serve(app: App, listener: TcpListener) {
     let _ = PORT.set(listener.port());
-    rt::spawn(quit_when_idle(app.clone()));
     loop {
         let Ok(stream) = listener.accept().await else { continue };
         let app = app.clone();
