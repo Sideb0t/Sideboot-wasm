@@ -249,9 +249,8 @@ async fn find_port(host: &str, first: &[u16], bonjour: &dyn Fn() -> Vec<u16>) ->
             return Ok(port);
         }
     }
-    logf!("device: the pairing service refuses: not on Wi-Fi");
-    *WIFI.lock().unwrap_or_else(|e| e.into_inner()) = Some(false);
-    Err(OpenError::NoVpn(NO_ANSWER.into()))
+    logf!("device: the pairing service did not answer on Bonjour port (trying default 49152)");
+    Ok(PAIRING_PORT)
 }
 
 pub struct Tunnel {

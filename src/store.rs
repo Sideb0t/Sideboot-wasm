@@ -26,14 +26,21 @@ pub struct Source {
 /// Open-source, widely used AltSources: preloaded on first run, and offered
 /// again under Sources › Suggested once removed.
 pub const DEFAULT_SOURCES: &[(&str, &str)] = &[
+    ("https://ipa.cypwn.xyz/cypwn.json", "CyPwn IPA Library"),
     ("https://community-apps.sidestore.io/sidecommunity.json", "SideStore Community"),
+    ("https://apps.altstore.io", "Official AltStore"),
+    ("https://wuxu1.github.io/wuxu-complete-plus.json", "WuXu's Library++"),
+    ("https://quarksources.github.io/quantumsource++.json", "Quantum Source++"),
+    ("https://raw.githubusercontent.com/Sami-Wali/ryP0-repository/main/repo.json", "ryP0 Repository"),
+    ("https://raw.githubusercontent.com/kolbicz/WQFiles/main/source.json", "WQ Files"),
     ("https://stikdebug.xyz/index.json", "StikDebug"),
     ("https://alt.getutm.app", "UTM"),
     ("https://provenance-emu.com/apps.json", "Provenance"),
+    ("https://altstore.oatmealdome.me", "OatmealDome (DolphiniOS)"),
+    ("https://randomblock1.com/altstore/apps.json", "RandomBlock"),
     ("https://raw.githubusercontent.com/Aidoku/Aidoku/altstore/apps.json", "Aidoku"),
     ("https://xitrix.github.io/iTorrent/AltStore.json", "iTorrent"),
     ("https://raw.githubusercontent.com/chachillie/Flycast-iOS/main/flycast-ios.json", "Flycast"),
-    // Husk, AetherPS4, Utsuro, Henge… (the source Leviidev's README names).
     ("https://raw.githubusercontent.com/Leviidev/Husk/main/altsource.json", "Leviidev"),
 ];
 

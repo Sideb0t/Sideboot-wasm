@@ -588,7 +588,12 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         }
         "list_programs" | "search_programs" => {
             let q = req["q"].as_str().unwrap_or("").to_lowercase();
-            let cat = app.catalog();
+            let mut cat = app.catalog();
+            if cat["apps"].as_array().map(|a| a.is_empty()).unwrap_or(true) {
+                app.refresh_catalog();
+                crate::rt::time::sleep(std::time::Duration::from_millis(1200)).await;
+                cat = app.catalog();
+            }
             let mut list = Vec::new();
             if let Some(arr) = cat["apps"].as_array() {
                 for a in arr {
@@ -870,6 +875,7 @@ pub async fn handle_appstore(app: &App, ep: &str, req: &Json) -> Json {
 }
 
 pub fn start_auto_refresh_loop(app: App) {
+    app.refresh_catalog();
     crate::rt::spawn(async move {
         let mut last_run = std::time::Instant::now();
         loop {
