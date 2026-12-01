@@ -594,9 +594,10 @@ de:{
 var LANG = 'uk';
 (function(){
   try{
-    var saved = localStorage.getItem('as_lang');
+    var saved = localStorage.getItem('sb_lang') || localStorage.getItem('as_lang');
     if(saved && I18N[saved]) LANG = saved;
     else if(typeof curLang !== 'undefined') LANG = curLang;
+    else LANG = 'uk';
   }catch(e){}
   try{
     var p = new URLSearchParams(location.search);
@@ -1146,7 +1147,7 @@ function refreshPurchases(){
       stopSap();
       if(!r.ok){ el('pList').innerHTML = '<div class="empty">' + esc(r.text || T('noConnection')) + '</div>'; return; }
       state.purch = r.items || [];
-      el('pAcc').textContent = r.email ? ('Account: ' + r.email) : T('noAcc');
+      el('pAcc').textContent = r.email ? (T('signedInAs') + ': ' + r.email) : T('noAcc');
       if(r.error) toast(r.error, true);
       var banner = r.loading
         ? '<div class="recent" style="margin:2px 4px 10px;color:var(--blue)"><span class="spin"></span> Підтягую покупки у фоні (~1–1.5 хв), можна користуватися іншими вкладками…</div>'
@@ -1837,7 +1838,7 @@ function openAppSheet(bundle, appid){
         + '<span class="meta"><span class="nm">' + esc(app.name || app.bundle) + '</span>'
         + '<span class="sb">' + esc(app.artist || '') + '</span>'
         + '<span class="sb">' + esc(app.category || '') + '</span></span>'
-        + '<button class="getbtn white" id="shVers" style="margin-right:6px">Version</button>'
+        + '<button class="getbtn white" id="shVers" style="margin-right:6px">' + T('ver') + '</button>'
         + '<button class="getbtn" id="shGet" data-b="' + esc(app.bundle) + '" data-id="' + esc(app.appid || '') + '" data-n="' + esc(app.name || '') + '" data-v="' + esc(app.version || '') + '" data-i="' + esc(app.icon || '') + '" data-s="' + esc(app.size || 0) + '">' + T('get') + '</button></div>'
         + '<div class="kv">'
         + '<div><b>' + esc(app.sizeText || '—') + '</b><span>' + T('size') + '</span></div>'

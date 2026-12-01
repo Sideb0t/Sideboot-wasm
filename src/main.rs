@@ -295,8 +295,8 @@ impl Shown {
 /// a touch and hold (the address itself is too long for a line).
 fn open_page(url: &str) {
     rootshell::osc::open_url(url);
-    say(&format!("{} {}", style(GREEN, "▶"), style(BOLD, &rootshell::osc::link(url, "Open SideBot"))));
-    say(&style(DIM, "(no Safari? touch and hold it)"));
+    say(&format!("{} {}", style(GREEN, "▶"), style(BOLD, &rootshell::osc::link(url, "Відкрити SideBot"))));
+    say(&style(DIM, url));
 }
 
 /// What to set once, before the first start: lines of 34 columns at most
@@ -447,9 +447,8 @@ async fn serve() -> Result<(), String> {
     logf!("sidebot {} starting on port {}", env!("CARGO_PKG_VERSION"), running.port);
     open_page(&running.url());
     say("");
-    say("SideBot runs in this tab.");
-    say(&style(DIM, "It quits after 3 idle minutes,"));
-    say(&style(DIM, "with ⏻ on its page or Ctrl-C."));
+    say("SideBot працює у цій вкладці.");
+    say(&style(DIM, "Зупинити: Ctrl-C або ⏻ на сторінці."));
     let store = app::App::new();
     sidebot_bridge::start_auto_refresh_loop(store.clone());
     web::serve(store, listener).await;

@@ -358,16 +358,16 @@ pub(crate) fn waited(limit_ms: u32, took: Duration) {
     crate::logf!("rt: rootshell held SideBot for {} s (in the background without Location Diary Mode?)", hold.secs);
     use crate::rootshell::osc::{say, style, wrap, BOLD};
     say("");
-    say(&style(BOLD, &format!("! Stopped for {} s", hold.secs)));
+    say(&style(BOLD, &format!("! Зупинено на {} с", hold.secs)));
     for line in wrap(HELD_WHY, 34) {
         say(&line);
     }
 }
 
 /// Why SideBot stops behind Safari, and what keeps it running.
-pub const HELD_WHY: &str = "iOS stopped rootshell in the background. It keeps running behind Safari only with \
-    rootshell › Settings › General › Location Diary Mode on and Location access for rootshell: Settings › \
-    Privacy & Security › Location Services › rootshell › While Using the App.";
+pub const HELD_WHY: &str = "iOS призупинила rootshell у фоні. Щоб працювало поза Safari: \
+    rootshell › Параметри › Загальні › Location Diary Mode (увімк.) та Геолокація для rootshell: \
+    Параметри › Конфіденційність і безпека › Служби геолокації › rootshell › Під час використання.";
 
 /// The last time rootshell held the program, if it did.
 pub fn last_hold() -> Option<Hold> {

@@ -402,12 +402,27 @@ async fn exchange(client: &Client, method: &str, url: &Url, headers: &HeaderMap,
 }
 
 async fn connect(url: &Url) -> Result<TcpStream> {
-    let connected = if url.tls {
-        TcpStream::connect_tls(&url.host, url.port).await
-    } else {
-        TcpStream::connect(&url.host, url.port).await
-    };
-    connected.map_err(|e| Error::new(ErrorKind::Connect, format!("{}: cannot connect: {e}", url.origin())))
+    let mut last_err = None;
+    for attempt in 0..2 {
+        let connected = if url.tls {
+            TcpStream::connect_tls(&url.host, url.port).await
+        } else {
+            TcpStream::connect(&url.host, url.port).await
+        };
+        match connected {
+            Ok(s) => return Ok(s),
+            Err(e) => {
+                let msg = e.to_string();
+                last_err = Some(e);
+                if attempt == 0 && (msg.contains("errno 50") || msg.contains("no route")) {
+                    crate::rt::time::sleep(std::time::Duration::from_millis(1200)).await;
+                    continue;
+                }
+                break;
+            }
+        }
+    }
+    Err(Error::new(ErrorKind::Connect, format!("{}: cannot connect: {}", url.origin(), last_err.unwrap())))
 }
 
 /// Sends `request` on `stream` and reads the head. The error says whether

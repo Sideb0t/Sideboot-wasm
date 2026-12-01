@@ -156,7 +156,7 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             | "/miniapp-api/2fa" | "/miniapp-api/2fa-choice" | "/miniapp-api/revoke"
             | "/miniapp-pairing-export" | "/miniapp-pairing" | "/miniapp-pairing-push" | "/miniapp-upload" | "/miniapp-botlog"
             | "/pair-pc" | "/pair-mac.command" | "/pair-win.bat" | "/icon"
-    ) || route_no_q.starts_with("/appstore-api/");
+    ) || route_no_q.starts_with("/appstore-api/") || route_no_q.starts_with("/appicon/");
     let rest = path.strip_prefix('/').unwrap_or(path);
     let (key, route) = if is_root_sidebot {
         ("", path)
@@ -259,6 +259,26 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
                 Ok(bytes) => respond_cached(&mut stream, "200 OK", crate::icons::kind(&bytes), &bytes,
                                             "private, max-age=604800").await,
                 Err(_) => respond(&mut stream, "404 Not Found", "text/plain", b"").await,
+            }
+        }
+        ("GET", r) if r.starts_with("/appicon/") => {
+            let bundle = percent_decode(r.trim_start_matches("/appicon/").trim_end_matches(".png"));
+            let installed = crate::install::installed();
+            let found = installed.iter().find(|i| i.bundle_id == bundle);
+            let mut bytes_opt = None;
+            if let Some(inst) = found {
+                for cand in [inst.icon_url.as_str(), &format!("ipa:{}", inst.ipa_path)] {
+                    if !cand.is_empty() {
+                        if let Ok(b) = crate::icons::get(&crate::store::client(), cand, crate::icons::ICON).await {
+                            bytes_opt = Some(b);
+                            break;
+                        }
+                    }
+                }
+            }
+            match bytes_opt {
+                Some(bytes) => respond_cached(&mut stream, "200 OK", crate::icons::kind(&bytes), &bytes, "private, max-age=604800").await,
+                None => respond(&mut stream, "404 Not Found", "text/plain", b"").await,
             }
         }
         ("GET", "/") | ("GET", "/sidebot.html") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()).await,
@@ -925,7 +945,6 @@ async fn miniapp_upload(app: &App, stream: &mut TcpStream, first: &[u8], length:
     }
     let p = path.to_string_lossy().to_string();
     app.spawn("Install IPA", None, move |ap| async move {
-        crate::rootshell::osc::notify("SideBot", "⏳ Починаю встановлення IPA…");
         let r = ap.install_local(&p, crate::install::Options::default(), crate::install::Reuse::default()).await;
         match &r {
             Ok(m) => crate::rootshell::osc::notify("SideBot", &format!("✅ Встановлено: {m}")),
