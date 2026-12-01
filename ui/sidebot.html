@@ -313,7 +313,7 @@
   .resrow .rowbtn{ margin-top:8px; }
   .toast{ position:fixed; left:16px; right:16px; bottom:96px; z-index:60; background:#1E6B5E; color:#fff; border-radius:14px; padding:12px 14px; font-size:14px; line-height:1.4; box-shadow:0 8px 24px rgba(0,0,0,.5); }
   .toast.err{ background:#7A1F1F; }
-  .jobbar{ position:fixed; left:16px; right:16px; bottom:96px; z-index:60; background:#2A2A2A; border:1px solid rgba(255,255,255,.15); border-radius:14px; padding:12px 14px; font-size:14px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
+  .jobbar{ position:fixed; left:16px; right:16px; bottom:96px; z-index:60; background:rgba(14,20,34,.94); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); border:1px solid rgba(96,165,250,.32); border-radius:20px; padding:16px; font-size:14px; box-shadow:0 16px 40px rgba(0,0,0,.65), 0 0 24px rgba(56,189,248,.12); }
   .spin{ display:inline-block; width:14px; height:14px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:sp 1s linear infinite; vertical-align:-2px; margin-right:6px; }
   @keyframes sp{ to{ transform:rotate(360deg); } }
   .detail{ position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.75); display:flex; align-items:flex-end; }
@@ -1954,7 +1954,22 @@ function show2faPanel(kind, text, options){
     el('jobCodeRow').classList.add('hidden');
     (options || []).forEach(function(o){
       var b = document.createElement('button');
+      var isDanger = !!(o.danger || (o.value && String(o.value).indexOf('Revoke') === 0));
       b.className = 'chip';
+      b.style.width = '100%';
+      b.style.borderRadius = '12px';
+      b.style.padding = '11px 14px';
+      b.style.textAlign = 'center';
+      if(isDanger){
+        b.style.background = 'rgba(239,68,68,.20)';
+        b.style.borderColor = 'rgba(248,113,113,.55)';
+        b.style.color = '#fecaca';
+        b.style.fontWeight = '600';
+      } else if(o.value === 'Cancel'){
+        b.style.background = 'rgba(255,255,255,.06)';
+        b.style.borderColor = 'rgba(255,255,255,.14)';
+        b.style.color = '#cbd5e1';
+      }
       b.textContent = o.label || o.value;
       b.addEventListener('click', function(){
         if(o.value === 'CODE'){
@@ -1996,6 +2011,9 @@ function submitCode(){
 }
 function submitChoice(choice, code){
   if(!currentJob) return;
+  if(currentJobKind === 'install_program' || currentJobKind === 'install_siboot' || currentJobKind === 'import'){
+    setAppsCard('⏳ ' + (choice === 'Cancel' ? 'Скасовую...' : 'Відкликаю сертифікат і продовжую...'), 20, [], false, '');
+  }
   apiPost('miniapp-api/2fa-choice', {token: apiToken(), job: currentJob, choice: choice, code: code || ''}, 15000).then(function(r){
     if(r && r.ok){ showJob(T('working')); }
     else { job2faError((r && r.text) || T('failedChoice')); }
@@ -2366,8 +2384,14 @@ function startJobPoll(jid, label, kind){
         if(!useAppsCard){ el('jobMain').classList.remove('hidden'); el('job2fa').classList.add('hidden'); if(r.text) el('jobText').textContent = r.text; }
         return;
       }
-      if(r.status === 'need_2fa'){ showJob(''); show2faPanel('need_2fa', r.text || '', r.options || []); return; }
-      if(r.status === 'need_choice'){ showJob(''); show2faPanel('need_choice', r.text || '', r.options || []); return; }
+      if(r.status === 'need_2fa'){
+        if(useAppsCard) setAppsCard('⏳ Очікую код 2FA...', r.pct || 10, [], false, '');
+        showJob(''); show2faPanel('need_2fa', r.text || '', r.options || []); return;
+      }
+      if(r.status === 'need_choice'){
+        if(useAppsCard) setAppsCard('⏳ Очікую вибору...', r.pct || 10, [], false, '');
+        showJob(''); show2faPanel('need_choice', r.text || '', r.options || []); return;
+      }
       clearInterval(jobTimer); jobTimer = null;
       var _kind = currentJobKind;
       if(useAppsCard){

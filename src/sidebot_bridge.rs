@@ -207,11 +207,45 @@ pub fn job_status(app: &App) -> Json {
         } else {
             "need_2fa"
         };
+        let lang = state::settings()["lang"].as_str().unwrap_or("uk").to_string();
+        let translated_msg = if msg.contains("development certificates") && msg.contains("already has") {
+            match lang.as_str() {
+                "ru" => "⚠️ На твоём Apple ID уже максимум сертификатов разработчика. Отозвать существующий, чтобы SideBot создал свой? Приложения, подписанные им, перестанут открываться до переустановки.".to_string(),
+                "de" => "⚠️ Deine Apple-ID hat bereits die maximale Anzahl an Entwicklerzertifikaten. Bestehendes widerrufen, damit SideBot ein eigenes erstellen kann?".to_string(),
+                "en" => msg.to_string(),
+                _ => "⚠️ На твоєму Apple ID уже максимум сертифікатів розробника. Відкликати існуючий, щоб SideBot створив свій? (Додатки, підписані ним, перестануть відкриватися до перевстановлення.)".to_string(),
+            }
+        } else if msg.contains("no room for another development certificate") {
+            match lang.as_str() {
+                "ru" => "⚠️ На Apple ID нет места для ещё одного сертификата (есть сертификат SideBot с другого устройства). Отозвать его или импортировать .p12 с того устройства?".to_string(),
+                "de" => "⚠️ Kein Platz für ein weiteres Zertifikat (SideBot-Zertifikat eines anderen Geräts vorhanden). Widerrufen oder .p12 importieren?".to_string(),
+                "en" => msg.to_string(),
+                _ => "⚠️ На Apple ID немає місця для ще одного сертифіката (є сертифікат SideBot з іншого пристрою). Відкликати його чи імпортувати .p12 з того пристрою?".to_string(),
+            }
+        } else {
+            msg.to_string()
+        };
         let opts: Vec<Json> = ask["options"].as_array().map(|arr| {
             arr.iter().map(|item| {
                 if let Some(s) = item.as_str() {
                     if let Some((v, l)) = s.split_once('\t') {
                         json!({ "value": v, "label": l })
+                    } else if let Some(rest) = s.strip_prefix("Revoke ") {
+                        let lbl = match lang.as_str() {
+                            "ru" => format!("🗑 Отозвать {rest}"),
+                            "de" => format!("🗑 Widerrufen: {rest}"),
+                            "en" => format!("🗑 Revoke {rest}"),
+                            _ => format!("🗑 Відкликати {rest}"),
+                        };
+                        json!({ "value": s, "label": lbl, "danger": true })
+                    } else if s == "Cancel" {
+                        let lbl = match lang.as_str() {
+                            "ru" => "Отмена",
+                            "de" => "Abbrechen",
+                            "en" => "Cancel",
+                            _ => "Скасувати",
+                        };
+                        json!({ "value": s, "label": lbl })
                     } else {
                         json!({ "value": s, "label": s })
                     }
@@ -226,8 +260,8 @@ pub fn job_status(app: &App) -> Json {
             "need_2fa": status == "need_2fa",
             "ask_id": ask_id,
             "options": opts,
-            "text": msg,
-            "msg": msg,
+            "text": translated_msg,
+            "msg": translated_msg,
             "pct": pct
         });
     }
