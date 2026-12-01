@@ -29,6 +29,13 @@ fn iso_from_unix(ts: u64) -> String {
     format!("{y:04}-{m:02}-{d:02}T{hh:02}:{mm:02}:{ss:02}Z")
 }
 
+fn notify_res(title: &str, res: &Result<String, String>) {
+    match res {
+        Ok(m) => crate::rootshell::osc::notify(title, m),
+        Err(e) => crate::rootshell::osc::notify(&format!("{title} — Помилка"), e),
+    }
+}
+
 pub fn build_state(app: &App) -> Json {
     let snap = app.snapshot();
     let cat = app.catalog();
@@ -383,11 +390,14 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 }
                 if url.is_empty() {
                     app.spawn("Install App", None, move |ap| async move {
-                        if target.to_lowercase().contains("livecontainer") {
+                        crate::rootshell::osc::notify("SideBot", &format!("Починаю встановлення {bundle}…"));
+                        let r = if target.to_lowercase().contains("livecontainer") {
                             ap.lc_install(&bundle, 0).await
                         } else {
                             ap.install_version(&bundle, 0, opts, install::Reuse::default()).await
-                        }
+                        };
+                        notify_res("SideBot: Встановлення", &r);
+                        r
                     });
                     return json!({ "ok": true, "job": "1", "jid": "1", "async": true });
                 }
@@ -396,6 +406,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 return json!({ "ok": false, "error": "URL or bundle required", "text": "URL or bundle required" });
             }
             app.spawn("Install IPA", None, move |ap| async move {
+                crate::rootshell::osc::notify("SideBot", "Завантажую і встановлюю IPA…");
                 ap.step("Downloading IPA…");
                 let resp = crate::store::client().get(&url).send().await
                     .and_then(|r| r.error_for_status())
@@ -406,24 +417,30 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 let path = dir.join(format!("url-{}.ipa", hex::encode(rand::random::<[u8; 4]>())));
                 std::fs::write(&path, &bytes).map_err(|e| format!("Save IPA: {e}"))?;
                 let p = path.to_string_lossy().to_string();
-                if target.to_lowercase().contains("livecontainer") {
+                let r = if target.to_lowercase().contains("livecontainer") {
                     ap.lc_install_local(&p).await
                 } else {
                     ap.install_local(&p, opts, install::Reuse::default()).await
-                }
+                };
+                notify_res("SideBot: Встановлення", &r);
+                r
             });
             json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
         "refresh_all" => {
             app.spawn("Refresh All", None, |ap| async move {
-                ap.refresh_all().await
+                let r = ap.refresh_all().await;
+                notify_res("SideBot: Оновлення додатків", &r);
+                r
             });
             json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
         "refresh" | "reinstall" => {
             let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").to_string();
             app.spawn("Refresh", None, move |ap| async move {
-                ap.refresh_app(&b).await
+                let r = ap.refresh_app(&b).await;
+                notify_res("SideBot: Оновлення", &r);
+                r
             });
             json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
@@ -476,7 +493,9 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             if b.is_empty() {
                 return json!({ "ok": false, "text": "Bundle ID required" });
             }
-            match app.enable_jit(&b).await {
+            let r = app.enable_jit(&b).await;
+            notify_res("SideBot: JIT", &r);
+            match r {
                 Ok(m) => json!({ "ok": true, "text": m }),
                 Err(e) => json!({ "ok": false, "text": e }),
             }
@@ -489,7 +508,9 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                     return json!({ "ok": false, "error": "Bundle ID required", "text": "Bundle ID required" });
                 }
                 app.spawn("JIT", None, move |ap| async move {
-                    ap.enable_jit(&b).await
+                    let r = ap.enable_jit(&b).await;
+                    notify_res("SideBot: JIT", &r);
+                    r
                 });
                 return json!({ "ok": true, "job": "1", "jid": "1", "async": true });
             }
@@ -535,7 +556,9 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         "resign" => {
             let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").to_string();
             app.spawn("Resign", None, move |ap| async move {
-                ap.sign_again(&b).await
+                let r = ap.sign_again(&b).await;
+                notify_res("SideBot: Перепідпис", &r);
+                r
             });
             json!({ "ok": true, "job": "1", "jid": "1", "async": true })
         }
