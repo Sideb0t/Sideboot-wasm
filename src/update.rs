@@ -15,7 +15,7 @@ const FILE: &str = "sidebot.wasm";
 /// its version can be read without starting it (a WebAssembly program
 /// cannot run another).
 pub static MARK: &str = concat!("\0SideBot build ", env!("CARGO_PKG_VERSION"), "\0");
-pub const BUILD_TAG: &str = "2026.12.01.2014";
+pub const BUILD_TAG: &str = "2026.12.01.2026";
 
 pub enum Outcome {
     UpToDate,

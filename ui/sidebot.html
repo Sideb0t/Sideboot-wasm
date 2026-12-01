@@ -1942,6 +1942,13 @@ function show2faPanel(kind, text, options){
     el('jobCodeRow').classList.remove('hidden');
     el('jobCode').value = '';
     el('jobCode').focus();
+    (options || []).forEach(function(o){
+      var b = document.createElement('button');
+      b.className = 'chip';
+      b.textContent = o.label || o.value;
+      b.addEventListener('click', function(){ submitChoice(o.value, ''); });
+      el('jobChoices').appendChild(b);
+    });
   } else if(kind === 'need_choice'){
     currentChoice = null;
     el('jobCodeRow').classList.add('hidden');
@@ -2359,7 +2366,7 @@ function startJobPoll(jid, label, kind){
         if(!useAppsCard){ el('jobMain').classList.remove('hidden'); el('job2fa').classList.add('hidden'); if(r.text) el('jobText').textContent = r.text; }
         return;
       }
-      if(r.status === 'need_2fa'){ showJob(''); show2faPanel('need_2fa', r.text || ''); return; }
+      if(r.status === 'need_2fa'){ showJob(''); show2faPanel('need_2fa', r.text || '', r.options || []); return; }
       if(r.status === 'need_choice'){ showJob(''); show2faPanel('need_choice', r.text || '', r.options || []); return; }
       clearInterval(jobTimer); jobTimer = null;
       var _kind = currentJobKind;
@@ -4799,9 +4806,25 @@ if(!S.loaded){ refreshState(); }
                   if(lastPrompt === 'need_2fa') return;
                   lastPrompt = 'need_2fa';
                   errEl.style.color = '#fff';
+                  var optsHtml = '';
+                  if(Array.isArray(st.options) && st.options.length){
+                    optsHtml = '<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">';
+                    st.options.forEach(function(o){
+                      optsHtml += '<button class="ob-btn sec ob-2fa-opt" data-v="'+esc(o.value)+'" style="padding:10px;font-size:13px">'+esc(o.label || o.value)+'</button>';
+                    });
+                    optsHtml += '</div>';
+                  }
                   errEl.innerHTML = '<div style="margin-bottom:6px">'+(st.text || _l4('Введи 6-значний код 2FA:','Введи 6-значный код 2FA:','6-stelligen 2FA-Code eingeben:','Enter 6-digit 2FA code:'))+'</div>'
                     + '<div style="display:flex;gap:6px"><input id="ob2faCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#000;color:#fff;font-size:16px;text-align:center">'
-                    + '<button id="ob2faSend" class="ob-btn" style="width:auto;padding:10px 14px;font-size:14px">OK</button></div>';
+                    + '<button id="ob2faSend" class="ob-btn" style="width:auto;padding:10px 14px;font-size:14px">OK</button></div>'
+                    + optsHtml;
+                  errEl.querySelectorAll('.ob-2fa-opt').forEach(function(btn){
+                    btn.onclick = function(){
+                      lastPrompt = '';
+                      errEl.style.color = '#8e8e93'; errEl.textContent = _l4('⏳ Надсилаю запит...','⏳ Отправляю запрос...','⏳ Sende Anfrage...','⏳ Sending request...');
+                      apiPost('miniapp-api/2fa', {token: apiToken(), job: jid, code: btn.getAttribute('data-v')}, 15000).catch(function(){});
+                    };
+                  });
                   errEl.querySelector('#ob2faSend').onclick = function(){
                     var c = (errEl.querySelector('#ob2faCode').value || '').trim();
                     if(!c) return;

@@ -36,7 +36,7 @@ pub fn build_state(app: &App) -> Json {
     let setup = &snap["setup"];
     let paired = setup["paired"].as_bool().unwrap_or(false);
     let signed_in = setup["signed_in"].as_bool().unwrap_or(false);
-    let apple_id = setup["apple_id"].as_str().unwrap_or("").to_string();
+    let apple_id = setup["email"].as_str().or_else(|| setup["apple_id"].as_str()).unwrap_or("").to_string();
     let udid = setup["udid"].as_str().unwrap_or("").to_string();
     let anisette = settings["anisette"].as_str().unwrap_or("").to_string();
     let lang = settings["lang"].as_str().unwrap_or("uk").to_string();
@@ -207,12 +207,25 @@ pub fn job_status(app: &App) -> Json {
         } else {
             "need_2fa"
         };
+        let opts: Vec<Json> = ask["options"].as_array().map(|arr| {
+            arr.iter().map(|item| {
+                if let Some(s) = item.as_str() {
+                    if let Some((v, l)) = s.split_once('\t') {
+                        json!({ "value": v, "label": l })
+                    } else {
+                        json!({ "value": s, "label": s })
+                    }
+                } else {
+                    item.clone()
+                }
+            }).collect()
+        }).unwrap_or_default();
         return json!({
             "ok": true,
             "status": status,
             "need_2fa": status == "need_2fa",
             "ask_id": ask_id,
-            "options": ask["options"],
+            "options": opts,
             "text": msg,
             "msg": msg,
             "pct": pct
@@ -599,7 +612,9 @@ pub async fn handle_appstore(app: &App, ep: &str, req: &Json) -> Json {
                 "status" => {
                     let snap = app.snapshot();
                     let signed_in = snap["setup"]["signed_in"].as_bool().unwrap_or(false);
-                    let apple_id = snap["setup"]["apple_id"].as_str().unwrap_or("");
+                    let apple_id = snap["setup"]["email"].as_str()
+                        .or_else(|| snap["setup"]["apple_id"].as_str())
+                        .unwrap_or("");
                     let profs = if signed_in && !apple_id.is_empty() {
                         vec![json!({ "id": "default", "apple_id": apple_id, "label": apple_id, "active": true })]
                     } else {
