@@ -4568,7 +4568,8 @@ if(!S.loaded){ refreshState(); }
         + '<div style="opacity:.9">' + _l4('1. Натисни кнопку нижче та перешли посилання собі на ПК (AirDrop / Telegram).','1. Нажми кнопку ниже и отправь ссылку себе на ПК (AirDrop / Telegram).','1. Tippe unten und sende den Link an deinen PC/Mac.','1. Tap below to send the link to your PC/Mac (AirDrop / Telegram).') + '</div>'
         + '<div style="opacity:.9;margin-bottom:10px">' + _l4('2. Підключи iPhone по USB, відкрий посилання на ПК і двічі клікни файл — парування прилетить сюди саме.','2. Подключи iPhone по USB, открой ссылку на ПК и дважды кликни файл — пара прилетит сюда сама.','2. iPhone per USB verbinden, Link öffnen, Datei doppelklicken — fertig.','2. Connect iPhone via USB, open link on PC, double-click — done.') + '</div>'
         + '<button class="ob-btn sec" id="obSharePcBtn" style="' + glassBtn + 'padding:11px 12px;font-size:13px;width:100%;color:#e0f2fe;border-color:rgba(56,189,248,.45)">' + svgSend + '<span>' + _l4('Надіслати посилання на ПК','Отправить ссылку на ПК','Link an PC/Mac senden','Send Link to PC/Mac') + '</span></button>'
-        + '<div style="margin-top:8px;opacity:.65;font-size:11px">' + _l4('Також можна просто завантажити .mobiledevicepairing або .plist кнопкою «Імпорт файлу».','Также можно просто загрузить .mobiledevicepairing или .plist кнопкой «Импорт файла».','Oder lade eine vorhandene .mobiledevicepairing / .plist hoch.','Or upload an existing .mobiledevicepairing / .plist with Import File.') + '</div>'
+        + '<div style="display:flex;gap:6px;margin-top:8px"><input id="obRelayCode" type="text" placeholder="SB:..." style="flex:1;padding:9px 10px;border-radius:10px;border:1px solid rgba(56,189,248,.28);background:rgba(0,0,0,.45);color:#fff;font-size:12px;min-height:0"><button class="ob-btn sec" id="obPullBtn" style="' + glassBtn + 'width:auto;padding:9px 12px;font-size:12px">' + _l4('Отримати','Получить','Laden','Pull') + '</button></div>'
+        + '<div style="margin-top:8px;opacity:.65;font-size:11px">' + _l4('Якщо iPhone на 5G — введи код SB:... із ПК. Або завантаж .mobiledevicepairing / .plist кнопкою «Імпорт файлу».','Если iPhone на 5G — введи код SB:... с ПК. Или загрузи .mobiledevicepairing / .plist кнопкой «Импорт файла».','Bei 5G: SB:... Code eingeben oder .mobiledevicepairing / .plist hochladen.','On 5G: enter the SB:... code from PC, or upload .mobiledevicepairing / .plist.') + '</div>'
         + '</div>';
       foot.innerHTML = '<div style="display:flex;gap:8px;width:100%">'
         + '<button class="ob-btn sec" id="obPairWifi" style="' + glassBtn + 'flex:1;font-size:13px;padding:12px 8px">' + svgWifi + '<span>' + pWifiLabel + '</span></button>'
@@ -4593,6 +4594,40 @@ if(!S.loaded){ refreshState(); }
             toast('✅ ' + _pcUrl, false);
           }
         };
+      }
+      var _pb = document.getElementById('obPullBtn');
+      var _rc = document.getElementById('obRelayCode');
+      if(_pb && _rc){
+        _pb.onclick = function(){
+          var code = (_rc.value || '').trim();
+          if(!code) return;
+          _pb.disabled = true;
+          apiCmd({action:'pairing_pull', code: code}, 20000).then(function(r){
+            _pb.disabled = false;
+            if(r && r.ok){
+              if(typeof S !== 'undefined') S.has_pairing = true;
+              pairMsg = '';
+              toast(r.text || '✅ Pairing saved!', false);
+              renderOb();
+            } else {
+              toast((r && r.text) || '❌ Error', true);
+            }
+          }).catch(function(){ _pb.disabled = false; toast('❌ Network error', true); });
+        };
+      }
+      if(!hasP && !window._obPairWatch){
+        window._obPairWatch = setInterval(function(){
+          if(typeof obIdx === 'undefined' || obIdx !== 1 || (typeof S !== 'undefined' && S.has_pairing)){
+            clearInterval(window._obPairWatch); window._obPairWatch = null; return;
+          }
+          fetch('/miniapp-state?token=' + encodeURIComponent(typeof LAUNCH_TOKEN !== 'undefined' ? LAUNCH_TOKEN : '')).then(function(r){ return r.json(); }).then(function(d){
+            if(d && d.state && d.state.has_pairing){
+              S.has_pairing = true; pairMsg = '';
+              clearInterval(window._obPairWatch); window._obPairWatch = null;
+              renderOb();
+            }
+          }).catch(function(){});
+        }, 2500);
       }
       function runPairAction(act){
         pairMsg = t('pWait');

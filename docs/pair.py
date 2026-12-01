@@ -49,6 +49,44 @@ def find_newest_plist():
     candidates.sort(reverse=True)
     return candidates[0][1] if candidates else None
 
+def encrypt_blob(data: bytes, key: bytes) -> bytes:
+    import hashlib, hmac
+    out = bytearray(len(data))
+    ctr = 0
+    pos = 0
+    while pos < len(data):
+        block = hashlib.sha256(key + ctr.to_bytes(4, "big")).digest()
+        n = min(32, len(data) - pos)
+        for i in range(n):
+            out[pos + i] = data[pos + i] ^ block[i]
+        pos += n
+        ctr += 1
+    tag = hmac.new(key, bytes(out), hashlib.sha256).digest()[:16]
+    return tag + bytes(out)
+
+def upload_relay(data: bytes):
+    import json, secrets, base64, uuid
+    key = secrets.token_bytes(16)
+    enc = encrypt_blob(data, key)
+    boundary = "----SideBotBoundary" + uuid.uuid4().hex
+    body = (
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="file"; filename="sb.bin"\r\n'
+        f"Content-Type: application/octet-stream\r\n\r\n"
+    ).encode() + enc + f"\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(
+        "https://tmpfiles.org/api/v1/upload",
+        data=body,
+        method="POST",
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        j = json.loads(resp.read().decode("utf-8"))
+    url = j["data"]["url"]  # e.g. https://tmpfiles.org/123456/sb.bin
+    fid = url.rstrip("/").split("/")[-2]
+    k_b64 = base64.urlsafe_b64encode(key).decode().rstrip("=")
+    return f"SB:{fid}:{k_b64}"
+
 def main():
     pm3 = ensure_pm3()
     print("\n1. Connect your iPhone via USB and unlock it.")
@@ -82,15 +120,22 @@ def main():
         req = urllib.request.Request(TARGET, data=data, method="POST",
                                      headers={"Content-Type": "application/x-plist"})
         try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=6) as resp:
                 body = resp.read().decode("utf-8", "replace")
                 print("SideBot response:", body)
                 print("\nDone! You can unplug the cable and continue in SideBot.")
+                return
         except Exception as e:
-            print(f"\nCould not reach SideBot over Wi-Fi ({e}).")
-            print(f"Upload this file manually in SideBot: {plist_path}")
-    else:
-        print(f"\nPairing file ready: {plist_path}")
+            print(f"\nDirect Wi-Fi failed ({e}). Trying encrypted relay (for 5G/different network)...")
+
+    try:
+        code = upload_relay(data)
+        print("\n============================================")
+        print("  Enter this code in SideBot on your iPhone:")
+        print(f"  {code}")
+        print("============================================\n")
+    except Exception as e:
+        print(f"\nRelay failed ({e}). Upload this file manually in SideBot: {plist_path}")
 
 if __name__ == "__main__":
     main()

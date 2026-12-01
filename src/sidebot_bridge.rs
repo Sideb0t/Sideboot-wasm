@@ -597,6 +597,61 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             }
             json!({ "ok": true, "programs": list, "apps": list })
         }
+        "pairing_pull" => {
+            let code = req["code"].as_str().unwrap_or("").trim();
+            let parts: Vec<&str> = code.split(':').collect();
+            if parts.len() != 3 || parts[0] != "SB" {
+                return json!({ "ok": false, "text": "❌ Невірний формат коду (має бути SB:...)" });
+            }
+            let fid = parts[1];
+            let k_b64 = parts[2];
+            let key = match base64::Engine::decode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, k_b64) {
+                Ok(k) if k.len() == 16 => k,
+                _ => return json!({ "ok": false, "text": "❌ Невірний ключ у коді" }),
+            };
+            let url = format!("https://tmpfiles.org/dl/{fid}/sb.bin");
+            let resp = match crate::store::client().get(&url).send().await {
+                Ok(r) if r.status().is_success() => r,
+                Ok(r) => return json!({ "ok": false, "text": format!("❌ Сервер повернув HTTP {}", r.status()) }),
+                Err(e) => return json!({ "ok": false, "text": format!("❌ Помилка завантаження: {e}") }),
+            };
+            let enc = match resp.bytes().await {
+                Ok(b) if b.len() > 16 => b,
+                _ => return json!({ "ok": false, "text": "❌ Пошкоджені дані" }),
+            };
+            let (tag, body) = (&enc[..16], &enc[16..]);
+            use hmac::Mac;
+            type HmacSha256 = hmac::Hmac<sha2::Sha256>;
+            let mut mac = HmacSha256::new_from_slice(&key).unwrap();
+            mac.update(body);
+            let want = mac.finalize().into_bytes();
+            if &want[..16] != tag {
+                return json!({ "ok": false, "text": "❌ Невірний код або файл пошкоджено" });
+            }
+            use sha2::Digest;
+            let mut plain = vec![0u8; body.len()];
+            let mut pos = 0usize;
+            let mut ctr = 0u32;
+            while pos < body.len() {
+                let mut h = sha2::Sha256::new();
+                h.update(&key);
+                h.update(&ctr.to_be_bytes());
+                let blk = h.finalize();
+                let n = (body.len() - pos).min(32);
+                for i in 0..n { plain[pos + i] = body[pos + i] ^ blk[i]; }
+                pos += n;
+                ctr += 1;
+            }
+            let p = crate::pairing::flow::record_path();
+            if let Some(dir) = p.parent() { let _ = crate::rootshell::files::make_dirs(dir); }
+            match crate::state::write_private(&p, &plain) {
+                Ok(()) => {
+                    crate::rootshell::osc::notify("SideBot", "✅ Файл парингу отримано по коду!");
+                    json!({ "ok": true, "pairing_path": p.display().to_string(), "text": "✅ Pairing saved!", "state": build_state(app) })
+                }
+                Err(e) => json!({ "ok": false, "text": format!("Save error: {e}") }),
+            }
+        }
         "test_ntfy" | "test_cell_notify" => {
             let topic = req["topic"].as_str()
                 .map(|s| s.trim().to_string())
