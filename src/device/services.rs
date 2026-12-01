@@ -11,6 +11,7 @@ pub const AFC: &[&str] = &["com.apple.afc.shim.remote"];
 pub const INSTALL: &[&str] = &["com.apple.mobile.installation_proxy.shim.remote"];
 pub const HOUSE_ARREST: &[&str] = &["com.apple.mobile.house_arrest.shim.remote"];
 pub const MISAGENT: &[&str] = &["com.apple.misagent.shim.remote"];
+pub const DIAGNOSTICS: &[&str] = &["com.apple.mobile.diagnostics_relay.shim.remote"];
 
 fn io(e: std::io::Error) -> String {
     e.to_string()
@@ -348,4 +349,98 @@ pub async fn app_container(session: &Session, bundle_id: &str, documents_only: b
         return Err(format!("cannot open the container of {bundle_id}: {e:?}"));
     }
     Ok(Afc::from_service(s))
+}
+
+// --- diagnostics_relay -----------------------------------------------------
+
+fn find_dict_key<'a>(d: &'a Dictionary, key: &str) -> Option<&'a Value> {
+    if let Some(v) = d.get(key) {
+        return Some(v);
+    }
+    for (_, v) in d.iter() {
+        match v {
+            Value::Dictionary(sub) => {
+                if let Some(found) = find_dict_key(sub, key) {
+                    return Some(found);
+                }
+            }
+            Value::Array(arr) => {
+                for item in arr {
+                    if let Some(sub) = item.as_dictionary() {
+                        if let Some(found) = find_dict_key(sub, key) {
+                            return Some(found);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn int_val(d: &Dictionary, key: &str) -> Option<i64> {
+    find_dict_key(d, key).and_then(|v| v.as_signed_integer().or_else(|| v.as_unsigned_integer().map(|u| u as i64)))
+}
+
+pub async fn battery_info(session: &Session) -> Result<String, String> {
+    let mut s = ServiceConn::open(session, DIAGNOSTICS).await?;
+    let reply = s.request(&dict(&[
+        ("Request", Value::String("IORegistry".into())),
+        ("EntryClass", Value::String("IOPMPowerSource".into())),
+    ])).await?;
+    let mut gg = Dictionary::new();
+    if let Ok(gr) = s.request(&dict(&[("Request", Value::String("GasGauge".into()))])).await {
+        if let Some(d) = gr.get("Diagnostics").and_then(Value::as_dictionary) {
+            gg = d.clone();
+        }
+    }
+    let io_dict = reply.get("Diagnostics").and_then(Value::as_dictionary).unwrap_or(&reply);
+    let cycles = int_val(io_dict, "CycleCount").or_else(|| int_val(&gg, "CycleCount"));
+    let design = int_val(io_dict, "DesignCapacity").or_else(|| int_val(&gg, "DesignCapacity"));
+    let nom = int_val(io_dict, "NominalChargeCapacity").or_else(|| int_val(io_dict, "AppleRawMaxCapacity"));
+    let cur_pct = int_val(io_dict, "CurrentCapacity");
+    let temp = int_val(io_dict, "Temperature");
+    let volt = int_val(io_dict, "Voltage");
+    let amp = int_val(io_dict, "InstantAmperage");
+    let charging = find_dict_key(io_dict, "IsCharging").and_then(Value::as_boolean);
+    let ext = find_dict_key(io_dict, "ExternalConnected").and_then(Value::as_boolean);
+
+    let mut lines = Vec::new();
+    if let Some(c) = cur_pct {
+        let ch = match (charging, ext) {
+            (Some(true), _) => " (заряджається ⚡)",
+            (_, Some(true)) => " (від кабелю)",
+            _ => "",
+        };
+        lines.push(format!("🔋 Заряд: {c}%{ch}"));
+    }
+    if let (Some(n), Some(d)) = (nom, design) {
+        if d > 0 {
+            let pct = (n as f64 / d as f64) * 100.0;
+            lines.push(format!("💚 Здоровʼя: {pct:.1}% ({n} / {d} mAh)"));
+        }
+    }
+    if let Some(cy) = cycles {
+        lines.push(format!("🔄 Циклів зарядки: {cy}"));
+    }
+    if let Some(t) = temp {
+        lines.push(format!("🌡 Температура: {:.1} °C", (t as f64) / 100.0));
+    }
+    if let Some(v) = volt {
+        lines.push(format!("⚡ Напруга: {:.2} V", (v as f64) / 1000.0));
+    }
+    if let Some(a) = amp {
+        lines.push(format!("🔌 Струм: {a} mA"));
+    }
+    if lines.is_empty() {
+        return Err("diagnostics_relay не повернув даних батареї".into());
+    }
+    Ok(lines.join("\n"))
+}
+
+pub async fn reboot_device(session: &Session) -> Result<(), String> {
+    let mut s = ServiceConn::open(session, DIAGNOSTICS).await?;
+    let _ = s.request(&dict(&[("Request", Value::String("Restart".into()))])).await?;
+    Ok(())
 }

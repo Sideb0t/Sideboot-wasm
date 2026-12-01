@@ -105,7 +105,13 @@ pub fn build_state(app: &App) -> Json {
         }));
     }
 
-    let ids_arr = snap["app_ids"].as_array().map(|a| a.len()).unwrap_or(0);
+    let ids_list = snap["app_ids"]["list"].as_array().cloned().unwrap_or_default();
+    let ids_used = ids_list.len();
+    let ids_max = snap["app_ids"]["max"].as_u64().unwrap_or(10) as usize;
+    let ids_left = snap["app_ids"]["left"]
+        .as_u64()
+        .map(|v| v as usize)
+        .unwrap_or_else(|| ids_max.saturating_sub(ids_used));
     let certs_arr = snap["certs"].as_array().map(|a| a.len()).unwrap_or(0);
     let auto_on = settings["set_auto"].as_bool().or_else(|| settings["toggle_autorefresh"].as_bool()).unwrap_or(false);
     let auto_days = settings["auto_days"].as_u64().unwrap_or(5);
@@ -146,10 +152,13 @@ pub fn build_state(app: &App) -> Json {
         },
         "ask": ask_opts,
         "ids": {
-            "used": ids_arr,
-            "left": 10usize.saturating_sub(ids_arr),
-            "max": 10,
-            "items": snap["app_ids"]
+            "u": ids_used,
+            "n": ids_max,
+            "l": ids_left,
+            "used": ids_used,
+            "left": ids_left,
+            "max": ids_max,
+            "items": ids_list
         },
         "cert": {
             "n": certs_arr,
@@ -476,8 +485,49 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         }
         "app_ids" => {
             match app.load_app_ids().await {
-                Ok(()) => json!({ "ok": true, "state": build_state(app) }),
-                Err(e) => json!({ "ok": false, "error": e }),
+                Ok(()) => {
+                    let snap = app.snapshot();
+                    let list = snap["app_ids"]["list"].as_array().cloned().unwrap_or_default();
+                    let max = snap["app_ids"]["max"].as_u64().unwrap_or(10);
+                    let left = snap["app_ids"]["left"].as_u64().unwrap_or_else(|| max.saturating_sub(list.len() as u64));
+                    let mut lines = vec![format!("Використано: {} з {} (залишилось {})", list.len(), max, left)];
+                    for item in &list {
+                        let t = item["title"].as_str().or_else(|| item["name"].as_str()).unwrap_or("App ID");
+                        let bid = item["identifier"].as_str().or_else(|| item["id"].as_str()).unwrap_or("");
+                        let note = item["note"].as_str().unwrap_or("");
+                        let exp = item["expires"].as_str().unwrap_or("");
+                        let mut line = format!("• {t}");
+                        if !bid.is_empty() { line.push_str(&format!(" ({bid})")); }
+                        if !note.is_empty() { line.push_str(&format!(" — {note}")); }
+                        if !exp.is_empty() { line.push_str(&format!(" [до {exp}]")); }
+                        lines.push(line);
+                    }
+                    json!({ "ok": true, "text": lines.join("\n"), "state": build_state(app) })
+                }
+                Err(e) => json!({ "ok": false, "text": format!("❌ {e}"), "error": e }),
+            }
+        }
+        "show" => {
+            let screen = req["screen"].as_str().unwrap_or("");
+            if screen == "appids" {
+                let _ = app.load_app_ids().await;
+                let snap = app.snapshot();
+                let list = snap["app_ids"]["list"].as_array().cloned().unwrap_or_default();
+                let max = snap["app_ids"]["max"].as_u64().unwrap_or(10);
+                let left = snap["app_ids"]["left"].as_u64().unwrap_or_else(|| max.saturating_sub(list.len() as u64));
+                let mut lines = vec![format!("Використано: {} з {} (залишилось {})", list.len(), max, left)];
+                for item in &list {
+                    let t = item["title"].as_str().or_else(|| item["name"].as_str()).unwrap_or("App ID");
+                    let bid = item["identifier"].as_str().or_else(|| item["id"].as_str()).unwrap_or("");
+                    let note = item["note"].as_str().unwrap_or("");
+                    let mut line = format!("• {t}");
+                    if !bid.is_empty() { line.push_str(&format!(" ({bid})")); }
+                    if !note.is_empty() { line.push_str(&format!(" — {note}")); }
+                    lines.push(line);
+                }
+                json!({ "ok": true, "text": lines.join("\n"), "state": build_state(app) })
+            } else {
+                json!({ "ok": true, "state": build_state(app) })
             }
         }
         "certs" => {
@@ -814,11 +864,53 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             })
         }
         "tool_diag" => {
+            let sub = req["sub"].as_str().unwrap_or("info");
+            if sub == "reboot" {
+                return match app.device().await {
+                    Ok(s) => match crate::device::services::reboot_device(&s).await {
+                        Ok(()) => json!({ "ok": true, "text": "🔄 Команду перезавантаження надіслано на iPhone" }),
+                        Err(e) => json!({ "ok": false, "text": format!("❌ {e}") }),
+                    },
+                    Err(e) => json!({ "ok": false, "text": format!("❌ {e}") }),
+                };
+            }
             let snap = app.snapshot();
             let udid = snap["setup"]["udid"].as_str().unwrap_or("—");
             let paired = snap["setup"]["paired"].as_bool().unwrap_or(false);
             let vpn = app.check_route().await.is_ok();
-            json!({ "ok": true, "text": format!("UDID: {udid}\nPaired: {paired}\nRoute/VPN: {vpn}") })
+            let mut out = format!("UDID: {udid}\nPaired: {paired}\nRoute/VPN: {vpn}");
+            match app.device().await {
+                Ok(s) => match crate::device::services::battery_info(&s).await {
+                    Ok(b) => out = format!("{b}\n\n{out}"),
+                    Err(e) => out = format!("⚠️ Батарея: {e}\n\n{out}"),
+                },
+                Err(e) => out = format!("⚠️ Пристрій: {e}\n\n{out}"),
+            }
+            json!({ "ok": true, "text": out })
+        }
+        "tool_location" => {
+            let clear = req["clear"].as_bool().unwrap_or(false);
+            if clear {
+                match crate::device::dtx::clear_location(app).await {
+                    Ok(t) => json!({ "ok": true, "text": t }),
+                    Err(e) => json!({ "ok": false, "text": format!("❌ {e}") }),
+                }
+            } else {
+                let lat_s = req["lat"].as_str().unwrap_or("").trim().replace(',', ".");
+                let lon_s = req["lon"].as_str().unwrap_or("").trim().replace(',', ".");
+                let lat: f64 = match lat_s.parse() {
+                    Ok(v) if (-90.0..=90.0).contains(&v) => v,
+                    _ => return json!({ "ok": false, "text": "❌ Некоректна широта (lat)" }),
+                };
+                let lon: f64 = match lon_s.parse() {
+                    Ok(v) if (-180.0..=180.0).contains(&v) => v,
+                    _ => return json!({ "ok": false, "text": "❌ Некоректна довгота (lon)" }),
+                };
+                match crate::device::dtx::set_location(app, lat, lon).await {
+                    Ok(t) => json!({ "ok": true, "text": t }),
+                    Err(e) => json!({ "ok": false, "text": format!("❌ {e}") }),
+                }
+            }
         }
         "tool_devmode" => {
             match app.device().await {
@@ -830,7 +922,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             let rep = crate::doctor::report(false).await;
             json!({ "ok": true, "text": rep })
         }
-        "tool_screenshot" | "tool_location" => {
+        "tool_screenshot" => {
             json!({ "ok": false, "text": "Not supported in rootshell WASI sandbox" })
         }
         _ => json!({ "ok": true, "state": build_state(app) }),
