@@ -843,7 +843,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
                     s["auto_last"] = json!(iso_from_unix(secs));
                 }
-            } else if let Some(v) = req.get("on") {
+            } else if let Some(v) = req.get("on").or_else(|| req.get("value")) {
                 s[act] = v.clone();
             }
             if let Some(v) = req.get("topic") { s["ntfy_topic"] = v.clone(); }
