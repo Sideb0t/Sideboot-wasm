@@ -289,7 +289,9 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
         ("POST", "/miniapp-api/2fa") | ("POST", "/miniapp-api/2fa-choice") | ("POST", "/miniapp-api/revoke") => {
             used();
             let request: Json = serde_json::from_slice(&body).unwrap_or(Json::Null);
-            let val = request["code"].as_str().or_else(|| request["choice"].as_str()).unwrap_or("").to_string();
+            let val = request["choice"].as_str().filter(|s| !s.is_empty())
+                .or_else(|| request["code"].as_str().filter(|s| !s.is_empty()))
+                .unwrap_or("").to_string();
             let snap = app.snapshot();
             if let Some(ask_id) = snap["question"]["id"].as_u64() {
                 app.answer(ask_id, if val.is_empty() { None } else { Some(val) });
