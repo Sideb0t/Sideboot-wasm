@@ -117,6 +117,24 @@ pub async fn route() -> Result<(), &'static str> {
         rt::time::sleep(Duration::from_millis(300)).await;
     }
     if !echoed {
+        for port in [PAIRING_PORT, 62078u16] {
+            match rt::time::timeout(Duration::from_millis(900), TcpStream::connect(&host, port)).await {
+                Ok(Ok(_)) => {
+                    logf!("device: TCP {host}:{port} reachable (VPN ok)");
+                    echoed = true;
+                    break;
+                }
+                Ok(Err(e)) if matches!(e.kind(), std::io::ErrorKind::ConnectionRefused | std::io::ErrorKind::ConnectionReset) => {
+                    logf!("device: TCP {host}:{port} answered ({e}) (VPN ok)");
+                    echoed = true;
+                    break;
+                }
+                Ok(Err(e)) => logf!("device: TCP {host}:{port}: {e}"),
+                Err(_) => logf!("device: TCP {host}:{port}: timeout"),
+            }
+        }
+    }
+    if !echoed {
         return Err(NO_VPN);
     }
     Ok(())
