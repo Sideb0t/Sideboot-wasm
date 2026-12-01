@@ -176,7 +176,11 @@ pub fn job_status(app: &App) -> Json {
     let ask = &snap["question"];
     let pcode = snap["pairing_code"].as_str().unwrap_or("");
     let base_text = if step.is_empty() { title } else { step };
-    let full_text = base_text.to_string();
+    let full_text = if !pcode.is_empty() {
+        "Введи цей код у Налаштуваннях iPhone".to_string()
+    } else {
+        base_text.to_string()
+    };
 
     if let Some(e) = err {
         let rec = crate::log::recent();
