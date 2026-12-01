@@ -156,6 +156,7 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             | "/miniapp-api/state" | "/miniapp-api/status"
             | "/miniapp-api/2fa" | "/miniapp-api/2fa-choice" | "/miniapp-api/revoke"
             | "/miniapp-pairing-export" | "/miniapp-pairing" | "/miniapp-pairing-push" | "/miniapp-upload" | "/miniapp-botlog"
+            | "/pair-pc" | "/pair-mac.command" | "/pair-win.bat"
     ) || route_no_q.starts_with("/appstore-api/");
     let rest = path.strip_prefix('/').unwrap_or(path);
     let (key, route) = if is_root_sidebot {
@@ -295,6 +296,35 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
                 app.answer(ask_id, if val.is_empty() { None } else { Some(val) });
             }
             respond(&mut stream, "200 OK", "application/json", br#"{"ok":true}"#).await
+        }
+        ("GET", "/pair-pc") => {
+            let html = r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SideBot USB Pairing</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#070b14;color:#e2e8f0;font-family:-apple-system,system-ui,sans-serif;padding:20px}
+.card{max-width:440px;width:100%;background:rgba(15,23,42,.88);border:1px solid rgba(56,189,248,.35);border-radius:24px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 30px rgba(56,189,248,.12);text-align:center}
+h1{margin:0 0 8px;font-size:22px;color:#fff}p{margin:0 0 22px;font-size:14px;color:#94a3b8;line-height:1.5}
+.btn{display:block;width:100%;box-sizing:border-box;padding:14px 18px;margin-bottom:12px;border-radius:14px;text-decoration:none;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(135deg,#0284c7,#2563eb);box-shadow:0 8px 20px rgba(37,99,235,.35)}
+.btn.win{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);box-shadow:none}</style></head>
+<body><div class="card"><h1>SideBot USB Pairing</h1><p>1. Connect iPhone via USB &amp; tap Trust.<br>2. Download &amp; double-click for your system — pairing will fly straight to your iPhone.</p>
+<a class="btn" id="macBtn" href="/pair-mac.command">Download for macOS (.command)</a>
+<a class="btn win" id="winBtn" href="/pair-win.bat">Download for Windows (.bat)</a></div>
+<script>var h=encodeURIComponent(location.host);document.getElementById('macBtn').href='/pair-mac.command?host='+h;document.getElementById('winBtn').href='/pair-win.bat?host='+h;</script></body></html>"#;
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", html.as_bytes()).await
+        }
+        ("GET", p) if p.starts_with("/pair-mac.command") => {
+            let host = route.split("host=").nth(1).unwrap_or("127.0.0.1:49152").split('&').next().unwrap_or("127.0.0.1:49152").replace("%3A", ":");
+            let script = format!("#!/bin/bash\ncurl -fsSL https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/pair.py -o /tmp/sidebot_pair.py && python3 /tmp/sidebot_pair.py http://{host}/miniapp-pairing-push\nread -p 'Press Enter to close...'\n");
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"SideBot-Pair.command\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", script.len());
+            let _ = stream.write_all(head.as_bytes()).await;
+            let _ = stream.write_all(script.as_bytes()).await;
+            Ok(())
+        }
+        ("GET", p) if p.starts_with("/pair-win.bat") => {
+            let host = route.split("host=").nth(1).unwrap_or("127.0.0.1:49152").split('&').next().unwrap_or("127.0.0.1:49152").replace("%3A", ":");
+            let script = format!("@echo off\r\ncurl -fsSL https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/pair.py -o \"%TEMP%\\sidebot_pair.py\" && python \"%TEMP%\\sidebot_pair.py\" http://{host}/miniapp-pairing-push\r\npause\r\n");
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"SideBot-Pair.bat\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", script.len());
+            let _ = stream.write_all(head.as_bytes()).await;
+            let _ = stream.write_all(script.as_bytes()).await;
+            Ok(())
         }
         ("GET", "/miniapp-botlog") => {
             used();

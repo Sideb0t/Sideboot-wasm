@@ -15,7 +15,7 @@ const FILE: &str = "sidebot.wasm";
 /// its version can be read without starting it (a WebAssembly program
 /// cannot run another).
 pub static MARK: &str = concat!("\0SideBot build ", env!("CARGO_PKG_VERSION"), "\0");
-pub const BUILD_TAG: &str = "Sidebot rootshell 1.0 (2135)";
+pub const BUILD_TAG: &str = "Sidebot rootshell 1.0 (2145)";
 
 pub enum Outcome {
     UpToDate,

@@ -4549,42 +4549,49 @@ if(!S.loaded){ refreshState(); }
       var pPath = (typeof S !== 'undefined' && S.pairing_path) ? S.pairing_path : '';
       var statusTxt = (hasP && (!pairMsg || pairMsg === t('pBad'))) ? t('pOk') : (pairMsg || (hasP ? t('pOk') : t('pMissing')));
       if(pPath) statusTxt += '<div style="margin-top:6px;font-size:12px;opacity:.7;word-break:break-all">' + pPath + '</div>';
-      var pWifiLabel = _l4('🔗 Бездротовий (iOS 27+)','🔗 Беспроводной (iOS 27+)','🔗 Kabellos (iOS 27+)','🔗 Wireless (iOS 27+)');
-      body.innerHTML = '<div class="ob-badge">🔗</div>'
+      var svgLink = '<svg class="sb-svg" style="width:26px;height:26px;stroke:#38bdf8" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+      var svgWifi = '<svg class="sb-svg" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>';
+      var svgFile = '<svg class="sb-svg" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+      var svgUsb  = '<svg class="sb-svg" style="width:16px;height:16px;stroke:#60a5fa" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M12 16v4"/><path d="M8 20h8"/></svg>';
+      var svgDown = '<svg class="sb-svg" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+      var svgTrash= '<svg class="sb-svg" style="width:15px;height:15px;stroke:#ff6b6b" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+      var svgSend = '<svg class="sb-svg" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
+      var pWifiLabel = _l4('Бездротовий (iOS 27+)','Беспроводной (iOS 27+)','Kabellos (iOS 27+)','Wireless (iOS 27+)');
+      var pFileLabel = _l4('Імпорт файлу','Импорт файла','Datei-Import','Import File');
+      var glassBtn = 'background:rgba(15,23,42,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(56,189,248,.28);border-radius:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);';
+      body.innerHTML = '<div class="ob-badge" style="background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);box-shadow:0 0 24px rgba(56,189,248,.2)">' + svgLink + '</div>'
         + '<h2 class="ob-title">' + t('pTitle') + '</h2>'
         + '<p class="ob-desc">' + t('pDesc') + '</p>'
-        + '<div class="ob-card" id="obPairCard">' + statusTxt + '</div>'
-        + '<div class="ob-card hidden" id="obUsbGuide" style="margin-top:10px;text-align:left;font-size:12px;line-height:1.45">'
-        + '<div style="font-weight:700;margin-bottom:6px;color:#60a5fa">' + _l4('🔌 Для iOS 17–26 (через ПК або Mac)','🔌 Для iOS 17–26 (через ПК или Mac)','🔌 Für iOS 17–26 (PC oder Mac)','🔌 For iOS 17–26 (PC or Mac)') + '</div>'
-        + '<div>' + _l4('1. Підключи iPhone по кабелю до ПК/Mac і натисни «Довіряти».','1. Подключи iPhone по кабелю к ПК/Mac и нажми «Доверять».','1. Verbinde das iPhone per Kabel und tippe auf „Vertrauen“.','1. Connect iPhone via USB cable and tap Trust.') + '</div>'
-        + '<div>' + _l4('2. Запусти команду в терміналі (Mac/Linux/Windows) — файл сам прилетить сюди по Wi-Fi:','2. Запусти команду в терминале (Mac/Linux/Windows) — файл сам прилетит сюда по Wi-Fi:','2. Führe diesen Befehl im Terminal aus — die Datei landet automatisch hier:','2. Run this command on PC/Mac — the pairing file will arrive here over Wi-Fi:') + '</div>'
-        + '<pre id="obUsbCmd" style="margin:8px 0;padding:8px;border-radius:8px;background:rgba(0,0,0,.45);overflow-x:auto;font-size:11px;white-space:pre-wrap;word-break:break-all"></pre>'
-        + '<button class="ob-btn sec" id="obCopyUsbCmd" style="padding:8px 10px;font-size:12px;width:100%">📋 ' + _l4('Скопіювати команду','Скопировать команду','Befehl kopieren','Copy command') + '</button>'
-        + '<div style="margin-top:6px;opacity:.75">' + _l4('Також можна завантажити готовий .mobiledevicepairing або .plist від SideStore / Jitterbug кнопкою «Файл».','Также можно загрузить готовый .mobiledevicepairing или .plist от SideStore / Jitterbug кнопкой «Файл».','Oder lade eine vorhandene .mobiledevicepairing / .plist über „Datei“ hoch.','Or upload an existing .mobiledevicepairing / .plist from SideStore / Jitterbug.') + '</div>'
+        + '<div class="ob-card" id="obPairCard" style="background:rgba(15,23,42,.78);border:1px solid rgba(56,189,248,.26);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.4)">' + statusTxt + '</div>'
+        + '<div class="ob-card hidden" id="obUsbGuide" style="margin-top:10px;text-align:left;font-size:12px;line-height:1.5;background:rgba(15,23,42,.88);border:1px solid rgba(96,165,250,.35);border-radius:18px;box-shadow:0 12px 30px rgba(0,0,0,.45)">'
+        + '<div style="font-weight:700;margin-bottom:6px;color:#60a5fa;display:flex;align-items:center;gap:6px">' + svgUsb + '<span>' + _l4('iOS 17–26 · В один клік на ПК/Mac','iOS 17–26 · В один клик на ПК/Mac','iOS 17–26 · Ein Klick am PC/Mac','iOS 17–26 · One-Click PC/Mac') + '</span></div>'
+        + '<div style="opacity:.9">' + _l4('1. Натисни кнопку нижче та перешли посилання собі на ПК (AirDrop / Telegram).','1. Нажми кнопку ниже и отправь ссылку себе на ПК (AirDrop / Telegram).','1. Tippe unten und sende den Link an deinen PC/Mac.','1. Tap below to send the link to your PC/Mac (AirDrop / Telegram).') + '</div>'
+        + '<div style="opacity:.9;margin-bottom:10px">' + _l4('2. Підключи iPhone по USB, відкрий посилання на ПК і двічі клікни файл — парування прилетить сюди саме.','2. Подключи iPhone по USB, открой ссылку на ПК и дважды кликни файл — пара прилетит сюда сама.','2. iPhone per USB verbinden, Link öffnen, Datei doppelklicken — fertig.','2. Connect iPhone via USB, open link on PC, double-click — done.') + '</div>'
+        + '<button class="ob-btn sec" id="obSharePcBtn" style="' + glassBtn + 'padding:11px 12px;font-size:13px;width:100%;color:#e0f2fe;border-color:rgba(56,189,248,.45)">' + svgSend + '<span>' + _l4('Надіслати посилання на ПК','Отправить ссылку на ПК','Link an PC/Mac senden','Send Link to PC/Mac') + '</span></button>'
+        + '<div style="margin-top:8px;opacity:.65;font-size:11px">' + _l4('Також можна просто завантажити .mobiledevicepairing або .plist кнопкою «Імпорт файлу».','Также можно просто загрузить .mobiledevicepairing или .plist кнопкой «Импорт файла».','Oder lade eine vorhandene .mobiledevicepairing / .plist hoch.','Or upload an existing .mobiledevicepairing / .plist with Import File.') + '</div>'
         + '</div>';
       foot.innerHTML = '<div style="display:flex;gap:8px;width:100%">'
-        + '<button class="ob-btn sec" id="obPairWifi" style="flex:1;font-size:14px;padding:12px 8px">' + pWifiLabel + '</button>'
-        + '<button class="ob-btn sec" id="obPickPair" style="flex:1;font-size:14px;padding:12px 8px">' + t('pUpload') + '</button>'
+        + '<button class="ob-btn sec" id="obPairWifi" style="' + glassBtn + 'flex:1;font-size:13px;padding:12px 8px">' + svgWifi + '<span>' + pWifiLabel + '</span></button>'
+        + '<button class="ob-btn sec" id="obPickPair" style="' + glassBtn + 'flex:1;font-size:13px;padding:12px 8px">' + svgFile + '<span>' + pFileLabel + '</span></button>'
         + '</div>'
-        + '<button class="ob-btn sec" id="obUsbBtn" style="font-size:13px;padding:10px;width:100%">🔌 ' + _l4('iOS 17–26 (ПК / Mac / Інструкція)','iOS 17–26 (ПК / Mac / Инструкция)','iOS 17–26 (PC / Mac / Anleitung)','iOS 17–26 (PC / Mac / Guide)') + '</button>'
-        + (hasP ? '<div style="display:flex;gap:8px;width:100%"><button class="ob-btn sec" id="obExpPair" style="flex:1;font-size:13px;padding:10px">⬇️ Export .plist</button><button class="ob-btn sec" id="obDelPair" style="flex:1;font-size:13px;padding:10px;color:#ff453a">🗑️ Delete</button></div>' : '')
-        + '<button class="ob-btn" id="obNext">' + (hasP ? t('next') : t('skip')) + '</button>';
+        + '<button class="ob-btn sec" id="obUsbBtn" style="' + glassBtn + 'font-size:13px;padding:11px;width:100%">' + svgUsb + '<span>' + _l4('iOS 17–26 (ПК / Mac в 1 клік)','iOS 17–26 (ПК / Mac в 1 клик)','iOS 17–26 (PC / Mac 1-Klick)','iOS 17–26 (PC / Mac 1-Click)') + '</span></button>'
+        + (hasP ? '<div style="display:flex;gap:8px;width:100%"><button class="ob-btn sec" id="obExpPair" style="' + glassBtn + 'flex:1;font-size:12px;padding:10px">' + svgDown + '<span>Export .plist</span></button><button class="ob-btn sec" id="obDelPair" style="' + glassBtn + 'flex:1;font-size:12px;padding:10px;color:#ff6b6b;border-color:rgba(255,107,107,.35)">' + svgTrash + '<span>Delete</span></button></div>' : '')
+        + '<button class="ob-btn" id="obNext" style="border-radius:14px;background:linear-gradient(135deg,#0284c7,#2563eb);box-shadow:0 8px 24px rgba(37,99,235,.4)">' + (hasP ? t('next') : t('skip')) + '</button>';
       var _ub = document.getElementById('obUsbBtn');
       var _ug = document.getElementById('obUsbGuide');
-      var _uc = document.getElementById('obUsbCmd');
-      var _uk = document.getElementById('obCopyUsbCmd');
-      if(_uc){
-        var _port = location.port ? (':' + location.port) : '';
-        var _host = (typeof S !== 'undefined' && S.lan_ip) ? ('http://' + S.lan_ip + _port) : (location.origin || 'http://127.0.0.1:49152');
-        var _pushUrl = _host + '/miniapp-pairing-push';
-        _uc.textContent = 'curl -fsSL https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/pair.py -o pair.py && python3 pair.py ' + _pushUrl;
-      }
+      var _sp = document.getElementById('obSharePcBtn');
       if(_ub && _ug){ _ub.onclick = function(){ _ug.classList.toggle('hidden'); }; }
-      if(_uk && _uc){
-        _uk.onclick = function(){
-          try{ navigator.clipboard.writeText(_uc.textContent); }catch(e){}
-          _uk.textContent = '✅ ' + _l4('Скопійовано!','Скопировано!','Kopiert!','Copied!');
-          setTimeout(function(){ _uk.textContent = '📋 ' + _l4('Скопіювати команду','Скопировать команду','Befehl kopieren','Copy command'); }, 2000);
+      if(_sp){
+        _sp.onclick = function(){
+          var _port = location.port ? (':' + location.port) : '';
+          var _host = (typeof S !== 'undefined' && S.lan_ip) ? ('http://' + S.lan_ip + _port) : (location.origin || 'http://127.0.0.1:49152');
+          var _pcUrl = _host + '/pair-pc';
+          if(navigator.share){
+            navigator.share({title:'SideBot USB Pairing', url:_pcUrl}).catch(function(){});
+          } else {
+            try{ navigator.clipboard.writeText(_pcUrl); }catch(e){}
+            toast('✅ ' + _pcUrl, false);
+          }
         };
       }
       function runPairAction(act){
