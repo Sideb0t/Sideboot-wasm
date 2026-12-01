@@ -48,6 +48,8 @@ pub fn build_state(app: &App) -> Json {
     let anisette = settings["anisette"].as_str().unwrap_or("").to_string();
     let lang = settings["lang"].as_str().unwrap_or("uk").to_string();
 
+    let settings = state::settings();
+    let dis_arr = settings["disabled_apps"].as_array().cloned().unwrap_or_default();
     let mut apps = Vec::new();
     if let Some(list) = snap["installed"].as_array() {
         for item in list {
@@ -61,6 +63,7 @@ pub fn build_state(app: &App) -> Json {
             } else {
                 format!("/icon?u={}", pct_encode(raw_icon))
             };
+            let is_dis = dis_arr.iter().any(|x| x.as_str() == Some(b));
             apps.push(json!({
                 "b": b,
                 "n": n,
@@ -68,7 +71,7 @@ pub fn build_state(app: &App) -> Json {
                 "e": iso_from_unix(exp),
                 "t": apple_id,
                 "i": icon,
-                "disabled": false
+                "disabled": is_dis
             }));
         }
     }
@@ -416,7 +419,6 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 }
                 if url.is_empty() {
                     app.spawn("Install App", None, move |ap| async move {
-                        crate::rootshell::osc::notify("SideBot", &format!("Починаю встановлення {bundle}…"));
                         let r = if target.to_lowercase().contains("livecontainer") {
                             ap.lc_install(&bundle, 0).await
                         } else {
@@ -432,8 +434,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 return json!({ "ok": false, "error": "URL or bundle required", "text": "URL or bundle required" });
             }
             app.spawn("Install IPA", None, move |ap| async move {
-                crate::rootshell::osc::notify("SideBot", "Завантажую і встановлюю IPA…");
-                ap.step("Downloading IPA…");
+                ap.step("Завантаження IPA…");
                 let resp = crate::store::client().get(&url).send().await
                     .and_then(|r| r.error_for_status())
                     .map_err(|e| format!("Download failed: {e}"))?;
@@ -1056,6 +1057,10 @@ pub async fn handle_appstore(app: &App, ep: &str, req: &Json) -> Json {
 pub fn start_auto_refresh_loop(app: App) {
     app.refresh_catalog();
     crate::rt::spawn(async move {
+        crate::rt::time::sleep(std::time::Duration::from_secs(3)).await;
+        if !app.snapshot()["setup"]["email"].as_str().unwrap_or("").is_empty() {
+            let _ = app.load_app_ids().await;
+        }
         let mut last_run = std::time::Instant::now();
         loop {
             crate::rt::time::sleep(std::time::Duration::from_secs(60)).await;
@@ -1086,7 +1091,9 @@ pub fn start_auto_refresh_loop(app: App) {
             let _ = state::save_settings(&s2);
             match &res {
                 Ok(m) => {
-                    crate::rootshell::osc::notify("SideBot Auto-Refresh", m);
+                    if !m.contains("No apps to refresh") {
+                        crate::rootshell::osc::notify("SideBot Автооновлення", m);
+                    }
                     if !topic.is_empty() {
                         let _ = crate::store::client().post(format!("https://ntfy.sh/{topic}"))
                             .body(format!("SideBot auto-refresh OK: {m}")).send().await;
@@ -1094,7 +1101,7 @@ pub fn start_auto_refresh_loop(app: App) {
                 }
                 Err(e) => {
                     crate::logf!("auto-refresh error: {e}");
-                    crate::rootshell::osc::notify("SideBot Auto-Refresh Error", e);
+                    crate::rootshell::osc::notify("SideBot Автооновлення — Помилка", e);
                 }
             }
         }
