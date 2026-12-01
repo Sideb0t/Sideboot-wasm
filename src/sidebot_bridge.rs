@@ -142,7 +142,7 @@ pub fn build_state(app: &App) -> Json {
             }
         ],
         "status": {
-            "build": "1.0.0-wasm",
+            "build": "Sidebot rootshell 1.0",
             "apps": apps.len(),
             "srcs": srcs.len()
         },
