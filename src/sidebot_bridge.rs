@@ -737,7 +737,48 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             let _ = state::save_settings(&s);
             json!({ "ok": true, "state": build_state(app) })
         }
-        "toggle_source" | "set_backend" | "sign_dylib_remove" | "deactivate_app" | "reactivate_app" => {
+        "deactivate_app" => {
+            let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").trim().to_string();
+            if b.is_empty() {
+                return json!({ "ok": false, "text": "❌ Не вказано bundle_id" });
+            }
+            let ap = app.clone();
+            let b2 = b.clone();
+            let res = match ap.device().await {
+                Ok(s) => crate::device::services::uninstall(&s, &b2).await.map(|_| format!("Вимкнено (слот звільнено): {b2}")),
+                Err(e) => Err(e),
+            };
+            match res {
+                Ok(msg) => {
+                    let mut st = state::settings();
+                    let mut dis = st["disabled_apps"].as_array().cloned().unwrap_or_default();
+                    if !dis.iter().any(|x| x.as_str() == Some(&b)) {
+                        dis.push(json!(b));
+                    }
+                    st["disabled_apps"] = json!(dis);
+                    let _ = state::save_settings(&st);
+                    json!({ "ok": true, "text": msg, "state": build_state(app) })
+                }
+                Err(e) => json!({ "ok": false, "text": format!("❌ {e}"), "state": build_state(app) }),
+            }
+        }
+        "reactivate_app" => {
+            let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").trim().to_string();
+            if !b.is_empty() {
+                let mut st = state::settings();
+                let dis: Vec<Json> = st["disabled_apps"].as_array().cloned().unwrap_or_default()
+                    .into_iter().filter(|x| x.as_str() != Some(&b)).collect();
+                st["disabled_apps"] = json!(dis);
+                let _ = state::save_settings(&st);
+                let ap2 = app.clone();
+                let b2 = b.clone();
+                crate::rt::spawn(async move {
+                    let _ = ap2.refresh_app(&b2).await;
+                });
+            }
+            json!({ "ok": true, "state": build_state(app) })
+        }
+        "toggle_source" | "set_backend" | "sign_dylib_remove" => {
             json!({ "ok": true, "state": build_state(app) })
         }
         "set_auto" | "toggle_autorefresh" | "set_ext" | "set_ask_signopts" | "sign_opts_set" | "set_cell" | "set_ntfy" | "toggle_uc" | "toggle_ack" => {
