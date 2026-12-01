@@ -15,7 +15,7 @@ const FILE: &str = "sidebot.wasm";
 /// its version can be read without starting it (a WebAssembly program
 /// cannot run another).
 pub static MARK: &str = concat!("\0SideBot build ", env!("CARGO_PKG_VERSION"), "\0");
-pub const BUILD_TAG: &str = "Sidebot rootshell 1.0 (2201)";
+pub const BUILD_TAG: &str = "Sidebot rootshell 1.0 (2205)";
 
 pub enum Outcome {
     UpToDate,
@@ -61,10 +61,23 @@ async fn get(http: &crate::http::Client, url: String) -> Result<crate::http::Res
 /// sidebot.wasm and are passed over; a test build (x.y.z-alpha.N) also
 /// takes test builds. Newest by when it was published, not in the order
 /// GitHub lists releases (by version).
+async fn latest_ref(http: &crate::http::Client) -> String {
+    let url = "https://api.github.com/repos/Sideb0t/Sideboot-wasm/commits/main";
+    if let Ok(r) = http.get(url).header("Accept", "application/vnd.github+json").send().await {
+        if let Ok(j) = r.json::<serde_json::Value>().await {
+            if let Some(sha) = j["sha"].as_str().filter(|s| s.len() >= 12) {
+                return sha.to_string();
+            }
+        }
+    }
+    "main".to_string()
+}
+
 async fn published(http: &crate::http::Client) -> Result<(String, String), String> {
     let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let sha_url = format!("https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/sidebot.wasm.sha256?t={ts}");
-    let wasm_url = format!("https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/sidebot.wasm?t={ts}");
+    let r = latest_ref(http).await;
+    let sha_url = format!("https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/{r}/docs/sidebot.wasm.sha256?t={ts}");
+    let wasm_url = format!("https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/{r}/docs/sidebot.wasm?t={ts}");
     let sums = get(http, sha_url).await?.text().await.map_err(|e| e.to_string())?;
     let want = sums.split_whitespace().next().unwrap_or("").to_ascii_lowercase();
     if want.len() != 64 {
@@ -92,7 +105,8 @@ fn installed_sha256() -> Option<String> {
 
 async fn published_version(http: &crate::http::Client) -> Result<String, String> {
     let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let ver_url = format!("https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/main/docs/sidebot.version?t={ts}");
+    let r = latest_ref(http).await;
+    let ver_url = format!("https://raw.githubusercontent.com/Sideb0t/Sideboot-wasm/{r}/docs/sidebot.version?t={ts}");
     let txt = get(http, ver_url).await?.text().await.map_err(|e| e.to_string())?;
     let v = txt.trim().to_string();
     if v.is_empty() || v.len() > 64 {
