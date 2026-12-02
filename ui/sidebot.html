@@ -2098,26 +2098,29 @@ function show2faPanel(kind, text, options){
     });
   } else if(kind === 'need_choice'){
     currentChoice = null;
+    if(el('jobLogsWrap')) el('jobLogsWrap').classList.add('hidden');
+    if(el('jobProgWrap')) el('jobProgWrap').classList.add('hidden');
+    var hint = el('jobHint');
+    hint.textContent = String(text || '').replace(/⚠️\s*/g, '');
+    hint.style.cssText = 'padding:10px 12px;border-radius:12px;background:rgba(255,159,10,.10);border:1px solid rgba(255,159,10,.28);font-size:12px;line-height:1.45;margin:4px 0 10px;white-space:pre-wrap;color:#fff';
+    var ch = el('jobChoices');
+    ch.style.cssText = 'display:flex;flex-direction:column;gap:7px;max-height:250px;overflow-y:auto;padding-right:2px';
     el('jobCodeRow').classList.add('hidden');
     (options || []).forEach(function(o){
+      var lbl = String(o.label || o.value || '');
       var b = document.createElement('button');
-      var isDanger = !!(o.danger || (o.value && String(o.value).indexOf('Revoke') === 0));
-      b.className = 'chip';
-      b.style.width = '100%';
-      b.style.borderRadius = '12px';
-      b.style.padding = '11px 14px';
-      b.style.textAlign = 'center';
-      if(isDanger){
-        b.style.background = 'rgba(239,68,68,.20)';
-        b.style.borderColor = 'rgba(248,113,113,.55)';
-        b.style.color = '#fecaca';
-        b.style.fontWeight = '600';
-      } else if(o.value === 'Cancel'){
-        b.style.background = 'rgba(255,255,255,.06)';
-        b.style.borderColor = 'rgba(255,255,255,.14)';
-        b.style.color = '#cbd5e1';
+      var m = lbl.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+      if(m && m[2].indexOf('.') !== -1){
+        b.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#fff;text-align:left;cursor:pointer;margin:0';
+        b.innerHTML = '<div style="min-width:0;flex:1"><div style="font-size:13px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(m[1].trim()) + '</div>'
+          + '<div style="font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gray,#9aa4b2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px">' + esc(m[2].trim()) + '</div></div>'
+          + '<svg style="width:16px;height:16px;stroke:#38bdf8;fill:none;stroke-width:2.2;flex-shrink:0" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>';
+      } else {
+        var isDanger = !!(o.danger || (o.value && String(o.value).indexOf('Revoke') === 0) || /revoke|відкликати|отозвать|widerrufen|cancel|скасувати|отмен/i.test(lbl));
+        b.style.cssText = 'width:100%;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;margin:0;text-align:center;'
+          + (isDanger ? 'background:rgba(255,69,58,.14);border:1px solid rgba(255,69,58,.35);color:#ff6961' : 'background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.35);color:#5ceeff');
+        b.textContent = lbl;
       }
-      b.textContent = o.label || o.value;
       b.addEventListener('click', function(){
         if(o.value === 'CODE'){
           currentChoice = 'CODE';
@@ -2128,7 +2131,7 @@ function show2faPanel(kind, text, options){
           submitChoice(o.value, '');
         }
       });
-      el('jobChoices').appendChild(b);
+      ch.appendChild(b);
     });
   }
 }
