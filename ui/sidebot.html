@@ -465,7 +465,7 @@
         <span class="spin" id="aiSpin"></span>
         <span id="aiTitle" style="flex:1;min-width:0;font-weight:600;font-size:14px"></span>
         <span id="aiPct" style="font-weight:700;font-size:13px;font-variant-numeric:tabular-nums">0%</span>
-        <button type="button" id="aiCloseBtn" class="hidden" style="background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer">✕</button>
+        <button type="button" id="aiCloseBtn" style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:3px 9px;font-size:13px;font-weight:700;cursor:pointer;flex-shrink:0" aria-label="Закрити">✕</button>
       </div>
       <div style="width:100%;height:7px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;margin-top:8px">
         <div id="aiFill" style="height:100%;width:0%;background:var(--accent,#0a84ff);border-radius:999px;transition:width .25s ease"></div>
@@ -482,6 +482,7 @@
         <pre id="aiLogs" style="margin:0;padding:8px;max-height:150px;overflow-y:auto;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);border-radius:8px;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(255,255,255,.88);white-space:pre-wrap;word-break:break-word;cursor:pointer"></pre>
         <button type="button" id="aiCopyBtn" data-i18n="copyLogBtn" style="margin-top:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer">📋 Копіювати лог</button>
         <button type="button" onclick="if(window.copyBotLog)window.copyBotLog(this)" style="margin-top:6px;margin-left:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer">bot.log</button>
+        <button type="button" id="aiDismissBtn" style="margin-top:6px;margin-left:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">✕ <span data-i18n="close">Закрити</span></button>
       </div>
     </div>
     <div class="sech"><h2 data-i18n="active">Active</h2><div style="display:flex;gap:10px;align-items:center"><button class="link" id="syncPhoneBtn" data-i18n="syncPhoneBtn" style="font-size:12px">Звірити з iPhone</button><button class="link" id="refreshAllBtn" style="display:inline-flex;align-items:center;gap:5px"><svg class="sb-svg" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg><span data-i18n="refreshAll">Refresh All</span></button></div></div>
@@ -804,7 +805,7 @@
     <span class="spin" id="jobSpin"></span>
     <span id="jobText" style="flex:1;min-width:0"></span>
     <span id="jobPct" style="font-weight:700;font-size:12px;font-variant-numeric:tabular-nums;opacity:.9"></span>
-    <button type="button" id="jobCloseBtn" class="hidden" style="background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer">✕</button>
+    <button type="button" id="jobCloseBtn" style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:3px 9px;font-size:13px;font-weight:700;cursor:pointer;flex-shrink:0" aria-label="Закрити">✕</button>
   </div>
   <div id="jobProgWrap" style="width:100%;height:7px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;margin-top:6px"><div id="jobProgFill" style="height:100%;width:0%;background:var(--accent,#0a84ff);border-radius:999px;transition:width .25s ease"></div></div>
   <a id="jobOpenLink" class="btn" href="#" style="display:none;margin-top:8px;align-items:center;justify-content:center;text-decoration:none">📲 Відкрити встановлення</a>
@@ -812,6 +813,7 @@
     <pre id="jobLogs" title="Натисни, щоб скопіювати лог" style="margin:0;padding:8px;max-height:150px;overflow-y:auto;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);border-radius:8px;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;color:rgba(255,255,255,.88);white-space:pre-wrap;word-break:break-word;cursor:pointer"></pre>
     <button type="button" id="jobCopyBtn" data-i18n="copyLogBtn" style="margin-top:5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer">📋 Копіювати лог</button>
     <button type="button" onclick="if(window.copyBotLog)window.copyBotLog(this)" style="margin-top:5px;margin-left:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer">bot.log</button>
+    <button type="button" id="jobDismissBtn" style="margin-top:5px;margin-left:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer">✕ <span data-i18n="close">Закрити</span></button>
   </div>
   <div id="job2fa" class="hidden">
     <div id="jobHint" class="jobhint"></div>
@@ -1532,6 +1534,7 @@ function setLang(l){
   if(!I18N[l]) return;
   LANG = l;
   S.lang = l;
+  try{ localStorage.setItem('sidebot_lang', l); }catch(e){}
   applyI18n();
   renderAll();
   apiCmd({action:'set_language', lang:l}, 15000).then(function(r){
@@ -2286,9 +2289,13 @@ function copyJobLogs(){
 if(el('jobLogs')) el('jobLogs').addEventListener('click', copyJobLogs);
 if(el('jobCopyBtn')) el('jobCopyBtn').addEventListener('click', copyJobLogs);
 if(el('jobCloseBtn')) el('jobCloseBtn').addEventListener('click', function(){ hideJob(); });
+if(el('jobDismissBtn')) el('jobDismissBtn').addEventListener('click', function(){ hideJob(); });
 if(el('aiLogs')) el('aiLogs').addEventListener('click', copyJobLogs);
 if(el('aiCopyBtn')) el('aiCopyBtn').addEventListener('click', copyJobLogs);
 if(el('aiCloseBtn')) el('aiCloseBtn').addEventListener('click', function(){
+  if(el('appsInstallCard')) el('appsInstallCard').classList.add('hidden');
+});
+if(el('aiDismissBtn')) el('aiDismissBtn').addEventListener('click', function(){
   if(el('appsInstallCard')) el('appsInstallCard').classList.add('hidden');
 });
 
@@ -2343,7 +2350,7 @@ function startJobPoll(jid, label, kind){
   currentJobKind = kind || '';
   if(!useAppsCard){
     if(el('jobSpin')) el('jobSpin').classList.remove('hidden');
-    if(el('jobCloseBtn')) el('jobCloseBtn').classList.add('hidden');
+    if(el('jobCloseBtn')) el('jobCloseBtn').classList.remove('hidden');
     if(el('jobOpenLink')) el('jobOpenLink').style.display = 'none';
     if(el('jobPct')) el('jobPct').textContent = '0%';
     if(el('jobProgWrap')) el('jobProgWrap').classList.remove('hidden');
@@ -2407,10 +2414,16 @@ function startJobPoll(jid, label, kind){
         if(toggleHideTimer) clearTimeout(toggleHideTimer);
         if(!useAppsCard && el('jobMain')){
           el('jobMain').classList.remove('hidden');
+          if(el('jobSpin')) el('jobSpin').classList.add('hidden');
+          if(el('jobCloseBtn')) el('jobCloseBtn').classList.remove('hidden');
           if(el('jobText')) el('jobText').textContent = r.text || '❌ Помилка';
           if(el('jobLogsWrap')) el('jobLogsWrap').classList.remove('hidden');
         }
-        if(useAppsCard && el('aiLogsWrap')) el('aiLogsWrap').classList.remove('hidden');
+        if(useAppsCard){
+          if(el('aiSpin')) el('aiSpin').classList.add('hidden');
+          if(el('aiCloseBtn')) el('aiCloseBtn').classList.remove('hidden');
+          if(el('aiLogsWrap')) el('aiLogsWrap').classList.remove('hidden');
+        }
         if(typeof window.autoCopyErrorLog === 'function') window.autoCopyErrorLog(r.text, r.logs);
       } else if(r.toggle === 'off' || r.toggle === 'on'){
         currentJob = null;
@@ -4423,6 +4436,15 @@ if(!S.loaded){ refreshState(); }
   })();
   var ghBtn = document.getElementById('ghUpdateBtn');
   var _ghAvail = null;
+  function _reloadPreservingQuery(){
+    try{
+      var p = new URLSearchParams(location.search);
+      p.set('v', String(Date.now()));
+      location.replace(location.pathname + '?' + p.toString());
+    }catch(e){
+      location.replace(location.pathname + '?v=' + Date.now());
+    }
+  }
   function _waitReloadAfterUpdate(targetVer){
     var tries = 0;
     function tick(){
@@ -4435,16 +4457,16 @@ if(!S.loaded){ refreshState(); }
         if(!resp.ok) throw new Error('not ready');
         return resp.json();
       }).then(function(d){
-        var v = d && d.state && d.state.version;
+        var v = d && d.state && (d.state.version || (d.state.status && d.state.status.build));
         if((!targetVer || v === targetVer || tries >= 4) && v){
-          location.replace(location.pathname + '?v=' + Date.now());
+          _reloadPreservingQuery();
           return;
         }
         if(tries < 30) setTimeout(tick, 450);
-        else location.replace(location.pathname + '?v=' + Date.now());
+        else _reloadPreservingQuery();
       }).catch(function(){
         if(tries < 30) setTimeout(tick, 450);
-        else location.replace(location.pathname + '?v=' + Date.now());
+        else _reloadPreservingQuery();
       });
     }
     setTimeout(tick, 1200);
@@ -4595,8 +4617,9 @@ if(!S.loaded){ refreshState(); }
           var nl = b.getAttribute('data-l');
           if(typeof LANG !== 'undefined') LANG = nl;
           if(typeof S !== 'undefined') S.lang = nl;
+          try{ localStorage.setItem('sidebot_lang', nl); }catch(e){}
           if(typeof applyI18n === 'function') applyI18n();
-          if(typeof apiCmd === 'function') apiCmd({action:'set_language', lang: nl}, 15000);
+          if(typeof apiCmd === 'function') apiCmd({action:'set_language', lang: nl}, 15000).then(function(r){ if(r && r.state && typeof applyState === 'function') applyState(r.state); }).catch(function(){});
           renderOb();
         });
       });
