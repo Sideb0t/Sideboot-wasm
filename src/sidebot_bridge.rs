@@ -132,6 +132,33 @@ pub fn build_state(app: &App) -> Json {
         .map(|ip| format!("{}.{}.{}.{}", ip[0], ip[1], ip[2], ip[3]))
         .unwrap_or_default();
 
+    let recent_updates: Vec<Json> = {
+        let cat = app.catalog();
+        let mut with_dt: Vec<(String, Json)> = cat["apps"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|a| {
+            let v0 = a["versions"].as_array().and_then(|vs| vs.first()).cloned().unwrap_or(Json::Null);
+            let dt = v0["date"].as_str().unwrap_or("").chars().take(10).collect::<String>();
+            if dt.is_empty() { return None; }
+            let sz = v0["size"].as_u64().unwrap_or(0);
+            let sz_mb = if sz > 1024 { format!("{:.1} MB", sz as f64 / 1_048_576.0) } else { String::new() };
+            let shots: Vec<String> = a["screenshots"].as_array().map(|s| s.iter().filter_map(|x| x.as_str().map(|u| u.to_string())).take(6).collect()).unwrap_or_default();
+            Some((dt.clone(), json!({
+                "name": a["name"].as_str().unwrap_or(""),
+                "dev": a["developer"].as_str().unwrap_or(""),
+                "bundle": a["bundle_id"].as_str().unwrap_or(""),
+                "icon": a["icon"].as_str().unwrap_or(""),
+                "version": v0["version"].as_str().or_else(|| a["version"].as_str()).unwrap_or(""),
+                "date": dt,
+                "size": sz_mb,
+                "cat": a["category"].as_str().unwrap_or(""),
+                "source": a["source"].as_str().unwrap_or("Repo"),
+                "desc": a["description"].as_str().or_else(|| a["subtitle"].as_str()).unwrap_or(""),
+                "whats_new": v0["notes"].as_str().unwrap_or(""),
+                "shots": shots
+            })))
+        }).collect();
+        with_dt.sort_by(|a, b| b.0.cmp(&a.0));
+        with_dt.into_iter().take(15).map(|x| x.1).collect()
+    };
     json!({
         "v": 1,
         "minis": true,
@@ -171,6 +198,7 @@ pub fn build_state(app: &App) -> Json {
         "current_profile": if signed_in { apple_id } else { String::new() },
         "apps": apps,
         "updates": 0,
+        "recent_updates": recent_updates,
         "news": [
             {
                 "id": "rootshell-v1",
@@ -690,6 +718,8 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         "list_programs" | "search_programs" => {
             let q = req["q"].as_str().or_else(|| req["query"].as_str()).unwrap_or("").trim().to_string();
             let ql = q.to_lowercase();
+            let cat_f = req["category"].as_str().unwrap_or("").trim().to_lowercase();
+            let src_f = req["source"].as_str().unwrap_or("").trim().to_lowercase();
             let off = req["offset"].as_u64().unwrap_or(0) as usize;
             let lim = req["limit"].as_u64().unwrap_or(30) as usize;
             let mut cat = app.catalog();
@@ -699,6 +729,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 cat = app.catalog();
             }
             let mut all_items = Vec::new();
+            let mut slist: Vec<String> = Vec::new();
             let flek_url = if q.is_empty() {
                 "https://nestapi.flekstore.com/apps?filter=updates&page=0".to_string()
             } else {
@@ -706,47 +737,74 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             };
             if let Ok(resp) = crate::store::client().get(&flek_url).send().await {
                 if let Ok(arr) = resp.json::<Vec<Json>>().await {
-                    for e in arr {
-                        let name = e["name"].as_str().unwrap_or("").to_string();
-                        if name.is_empty() { continue; }
-                        let fid = e["id"].as_u64().unwrap_or(0);
-                        let icon = e["icon"].as_str().or_else(|| e["iconURL"].as_str()).unwrap_or("").to_string();
-                        let ver = e["version"].as_str().unwrap_or("").to_string();
-                        let dl = e["ipa"].as_str().or_else(|| e["downloadURL"].as_str()).unwrap_or("").to_string();
-                        all_items.push(json!({
-                            "name": name,
-                            "bundle": format!("com.flekstore.app.{fid}"),
-                            "bundle_id": format!("com.flekstore.app.{fid}"),
-                            "version": ver,
-                            "icon": icon,
-                            "source": "FlekStore",
-                            "url": dl
-                        }));
+                    if !arr.is_empty() { slist.push("FlekStore".into()); }
+                    if src_f.is_empty() || src_f == "flekstore" {
+                        for e in arr {
+                            let name = e["name"].as_str().unwrap_or("").to_string();
+                            if name.is_empty() { continue; }
+                            let fid = e["id"].as_u64().unwrap_or(0);
+                            let icon = e["icon"].as_str().or_else(|| e["iconURL"].as_str()).unwrap_or("").to_string();
+                            let ver = e["version"].as_str().unwrap_or("").to_string();
+                            let dl = e["ipa"].as_str().or_else(|| e["downloadURL"].as_str()).unwrap_or("").to_string();
+                            let desc = e["description"].as_str().or_else(|| e["short_description"].as_str()).unwrap_or("").to_string();
+                            all_items.push(json!({
+                                "name": name,
+                                "bundle": format!("com.flekstore.app.{fid}"),
+                                "bundle_id": format!("com.flekstore.app.{fid}"),
+                                "version": ver,
+                                "icon": icon,
+                                "source": "FlekStore",
+                                "desc": desc,
+                                "shots": [],
+                                "url": dl
+                            }));
+                        }
                     }
                 }
             }
             if let Some(arr) = cat["apps"].as_array() {
                 for a in arr {
+                    let src_n = a["source"].as_str().unwrap_or("Repo");
+                    if !src_n.is_empty() && !slist.iter().any(|x| x == src_n) {
+                        slist.push(src_n.to_string());
+                    }
+                    if !src_f.is_empty() && src_n.to_lowercase() != src_f {
+                        continue;
+                    }
+                    let acat = a["category"].as_str().unwrap_or("").to_lowercase();
+                    if !cat_f.is_empty() && !acat.contains(&cat_f) {
+                        continue;
+                    }
                     let name = a["name"].as_str().unwrap_or("");
                     let bid = a["bundle_id"].as_str().unwrap_or("");
                     if !ql.is_empty() && !name.to_lowercase().contains(&ql) && !bid.to_lowercase().contains(&ql) {
                         continue;
                     }
+                    let v0 = a["versions"].as_array().and_then(|vs| vs.first()).cloned().unwrap_or(Json::Null);
+                    let sz = v0["size"].as_u64().unwrap_or(0);
+                    let sz_mb = if sz > 1024 { format!("{:.1} MB", sz as f64 / 1_048_576.0) } else { String::new() };
+                    let shots: Vec<String> = a["screenshots"].as_array().map(|s| s.iter().filter_map(|x| x.as_str().map(|u| u.to_string())).take(6).collect()).unwrap_or_default();
                     all_items.push(json!({
                         "name": name,
+                        "dev": a["developer"].as_str().unwrap_or(""),
                         "bundle": bid,
                         "bundle_id": bid,
-                        "version": a["version"].as_str().unwrap_or(""),
+                        "version": v0["version"].as_str().or_else(|| a["version"].as_str()).unwrap_or(""),
+                        "date": v0["date"].as_str().unwrap_or("").chars().take(10).collect::<String>(),
+                        "size": sz_mb,
+                        "cat": acat,
                         "icon": a["icon"].as_str().or_else(|| a["icon_url"].as_str()).unwrap_or(""),
-                        "source": a["source"].as_str().unwrap_or("Repo"),
-                        "subtitle": a["subtitle"].as_str().unwrap_or("")
+                        "source": src_n,
+                        "desc": a["description"].as_str().or_else(|| a["subtitle"].as_str()).unwrap_or(""),
+                        "whats_new": v0["notes"].as_str().unwrap_or(""),
+                        "shots": shots
                     }));
                 }
             }
             let total = all_items.len();
             let slice: Vec<Json> = all_items.into_iter().skip(off).take(lim).collect();
             let more = off + slice.len() < total;
-            json!({ "ok": true, "items": slice, "more": more, "programs": slice, "apps": slice })
+            json!({ "ok": true, "items": slice, "more": more, "sources_list": slist, "programs": slice, "apps": slice })
         }
         "pairing_pull" => {
             let code = req["code"].as_str().unwrap_or("").trim();

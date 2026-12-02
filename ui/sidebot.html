@@ -408,36 +408,49 @@
   <section id="tab-browse" class="hidden">
     <div class="topbar"><span class="brand">SideBot</span><button class="profchip" data-profchip aria-label="Profile"><span class="plab"></span><span class="chev">▾</span></button></div>
     <h1 data-i18n="browse">Browse</h1>
-    <div style="display:flex;justify-content:center;margin:2px 0 14px"><button class="as-neon-btn" id="appstoreBtn" data-appstore-link><img src="/appstore-icon.png?v=1" alt="" style="width:24px;height:24px;border-radius:6px;object-fit:cover;display:block"> App Store</button></div>
+    <div style="display:flex;justify-content:center;margin:2px 0 12px"><button class="as-neon-btn" id="appstoreBtn" data-appstore-link><img src="/appstore-icon.png?v=1" alt="" style="width:24px;height:24px;border-radius:6px;object-fit:cover;display:block"> App Store</button></div>
     <div class="card">
-      <div style="margin-top:2px;position:relative">
-        <button class="btn ghost" id="srcGroupBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:10px 12px;margin:0">
-          <span><span style="opacity:.7;font-size:12px;margin-right:6px" data-i18n="catLbl">Категорія:</span><b id="srcGroupLabel" data-i18n="catAll">🌐 Усі категорії</b></span>
-          <span style="opacity:.7">▾</span>
-        </button>
-        <div id="srcGroupMenu" class="hidden" style="margin-top:6px;background:rgba(20,20,26,.98);border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.45);max-height:260px;overflow-y:auto"></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" id="q" data-i18n-ph="searchPh" placeholder="App name, developer or bundle ID…" autocomplete="off" style="flex:1;min-width:0;margin:0;min-height:42px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;padding:0 12px">
+        <button class="btn" id="searchBtn" data-i18n="search" style="width:auto;margin:0;min-height:42px;padding:0 16px;border-radius:12px;flex-shrink:0">Search</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn ghost" id="importBtn" style="flex:1;margin:0;padding:9px 10px;font-size:13px;border-radius:12px" data-i18n="importIpa">+ Import IPA</button>
+        <button class="btn ghost" id="toggleUrlBarBtn" type="button" style="flex:1;margin:0;padding:9px 10px;font-size:13px;border-radius:12px" data-i18n="installUrlBtn">🔗 URL</button>
+      </div>
+      <div id="ipaUrlWrap" class="hidden" style="display:flex;gap:8px;margin-top:8px;align-items:stretch">
+        <input type="url" id="ipaUrlInput" data-i18n-ph="ipaUrlPh" placeholder="https://.../app.ipa" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;margin:0;min-height:42px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;padding:0 12px">
+        <button class="btn" id="ipaUrlBtn" type="button" data-i18n="installBtn" style="width:auto;min-height:42px;flex-shrink:0;margin:0;white-space:nowrap;padding:0 16px;border-radius:12px;cursor:pointer">Install</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+        <div style="position:relative">
+          <button class="btn ghost" id="srcGroupBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:9px 11px;margin:0;font-size:12px;border-radius:12px">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b id="srcGroupLabel" data-i18n="catAll">🌐 Усі категорії</b></span>
+            <span style="opacity:.7;margin-left:4px">▾</span>
+          </button>
+          <div id="srcGroupMenu" class="hidden" style="position:absolute;left:0;right:0;z-index:40;margin-top:6px;background:rgba(20,20,26,.98);border:1px solid rgba(255,255,255,.14);border-radius:12px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.55);max-height:260px;overflow-y:auto"></div>
+        </div>
+        <div style="position:relative">
+          <button class="btn ghost" id="repoFilterBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:9px 11px;margin:0;font-size:12px;border-radius:12px">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b id="repoFilterLabel">📦 Усі репо</b></span>
+            <span style="opacity:.7;margin-left:4px">▾</span>
+          </button>
+          <div id="repoFilterMenu" class="hidden" style="position:absolute;left:0;right:0;z-index:40;margin-top:6px;background:rgba(20,20,26,.98);border:1px solid rgba(255,255,255,.14);border-radius:12px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.55);max-height:260px;overflow-y:auto"></div>
+        </div>
       </div>
       <div style="margin-top:8px;position:relative">
-        <button class="btn ghost" id="installDestBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:10px 12px">
+        <button class="btn ghost" id="installDestBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:9px 12px;margin:0;font-size:12px;border-radius:12px">
           <span><span style="opacity:.7;font-size:12px;margin-right:6px" data-i18n="installToLbl">Встановити куди:</span><b id="installDestLabel">📱 SideBot</b></span>
           <span style="opacity:.7">▾</span>
         </button>
         <div id="installDestMenu" class="hidden" style="margin-top:6px;background:rgba(20,20,26,.98);border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.45)"></div>
       </div>
-      <div style="height:8px"></div>
-      <input type="text" id="q" data-i18n-ph="searchPh" placeholder="App name, developer or bundle ID…" autocomplete="off">
-      <button class="btn" id="searchBtn" data-i18n="search">Search</button>
-      <button class="btn" id="importBtn" style="margin-top:10px" data-i18n="importIpa">+ Import IPA</button>
-      <div style="display:flex;gap:8px;margin-top:8px;align-items:stretch">
-        <input type="url" id="ipaUrlInput" data-i18n-ph="ipaUrlPh" placeholder="https://.../app.ipa" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;margin:0;min-height:44px">
-        <button class="btn" id="ipaUrlBtn" type="button" data-i18n="installUrlBtn" style="width:auto;min-height:44px;flex-shrink:0;margin:0;white-space:nowrap;padding:0 16px;position:relative;z-index:2;cursor:pointer">🔗 URL</button>
-      </div>
-      <label id="importOtaLabel" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:12px 14px;border-radius:14px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.32);cursor:pointer;user-select:none;transition:all .2s">
-        <span style="display:inline-flex;align-items:center;gap:10px;min-width:0">
-          <svg style="width:22px;height:22px;flex:0 0 22px;stroke:var(--acc-bright,#5ceeff);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(0,229,255,.45))" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          <span data-i18n="otaManifestLbl" style="font-size:14px;font-weight:700;color:#fff">OTA встановлення (manifest)</span>
+      <label id="importOtaLabel" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.24);cursor:pointer;user-select:none">
+        <span style="display:inline-flex;align-items:center;gap:8px;min-width:0">
+          <svg style="width:18px;height:18px;flex:0 0 18px;stroke:var(--acc-bright,#5ceeff);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span data-i18n="otaManifestLbl" style="font-size:13px;font-weight:600;color:#fff">OTA встановлення (manifest)</span>
         </span>
-        <input type="checkbox" id="importOtaChk" style="width:20px;height:20px;accent-color:#00e5ff;margin:0;flex-shrink:0">
+        <input type="checkbox" id="importOtaChk" style="width:18px;height:18px;accent-color:#00e5ff;margin:0;flex-shrink:0">
       </label>
       <input type="file" id="ipaFile" accept=".ipa" class="hidden">
       <div id="uploadBox" class="hidden" style="margin-top:10px">
@@ -446,7 +459,7 @@
         <div id="uploadPct" style="font-size:12px;color:#999;margin-top:4px"></div>
       </div>
       <div id="importResult" class="hidden" style="margin-top:10px"></div>
-      <div id="searchResults" class="res"></div>
+      <div id="searchResults" class="res" style="margin-top:10px"></div>
       <div class="note" data-i18n="browseNote">Tap Install on any app to install it right here. + Import IPA signs an IPA from your Files.</div>
     </div>
   </section>
@@ -2618,24 +2631,92 @@ function startJobPoll(jid, label, kind){
   pollOnce(); // first poll at once: the bot must see the app is open before the job can finish
   jobTimer = setInterval(pollOnce, 1000);
 }
+window._appCatalogMap = window._appCatalogMap || {};
 function appRow(h){
-  /* Icon (2026-11-12, win-browseimport): the catalog's own
-     iconURL, loaded directly by the phone — no server proxy.
-     Broken URL → the same sparkle fallback My Apps uses
-     (onerror shows it and drops the img); no URL → sparkle. */
+  if(h && h.bundle) window._appCatalogMap[h.bundle] = h;
   var ic = h.icon
-    ? '<img class="appicon" src="'+esc(h.icon)+'" alt="" onerror="var f=this.parentNode.querySelector(\'.appicon-fallback\');if(f)f.style.display=\'flex\';this.remove();">'
-      + '<span class="appicon appicon-fallback" style="display:none">✦</span>'
-    : '<span class="appicon appicon-fallback">✦</span>';
-  return '<div class="resrow"><div style="display:flex;gap:12px;align-items:center">'
+    ? '<img class="appicon" src="'+esc(h.icon)+'" alt="" style="width:52px;height:52px;border-radius:13px;object-fit:cover;flex-shrink:0" onerror="var f=this.parentNode.querySelector(\'.appicon-fallback\');if(f)f.style.display=\'flex\';this.remove();">'
+      + '<span class="appicon appicon-fallback" style="display:none;width:52px;height:52px;border-radius:13px">✦</span>'
+    : '<span class="appicon appicon-fallback" style="width:52px;height:52px;border-radius:13px">✦</span>';
+  var metaParts = [];
+  if(h.version) metaParts.push('v' + h.version);
+  if(h.source) metaParts.push(h.source);
+  if(h.size) metaParts.push(h.size);
+  var sub = h.desc ? h.desc.replace(/\s+/g,' ').slice(0, 68) : (h.dev || h.bundle || '');
+  return '<div class="resrow" data-app="'+esc(h.bundle || '')+'" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:8px">'
+    + '<div style="display:flex;gap:12px;align-items:center;min-width:0;flex:1">'
     + ic
-    + '<span style="min-width:0"><b>'+esc(h.name)+'</b>'
-    + '<div class="meta">v'+esc(h.version || '?')+' · '+esc(h.bundle)+'</div>'
-    + (h.dev ? '<div class="meta">'+esc(h.dev)+'</div>' : '')
-    + '</span></div>'
-    + '<div style="display:flex;gap:6px;flex-shrink:0">'
-    + '<button class="btn rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'">'+esc(T('installBtn'))+'</button>'
-    + '</div></div>';
+    + '<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(h.name)+'</div>'
+    + '<div class="meta" style="font-size:11px;color:#38bdf8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(metaParts.join(' · ') || h.bundle)+'</div>'
+    + (sub ? '<div class="meta" style="font-size:11px;color:var(--gray,#9aa4b2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(sub)+'</div>' : '')
+    + '</div></div>'
+    + '<button class="btn rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'" style="width:auto;margin:0;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700;flex-shrink:0">'+esc(T('installBtn'))+'</button>'
+    + '</div>';
+}
+function openAppDetail(h){
+  if(!h) return;
+  var ov = el('appDetailSheet');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.id = 'appDetailSheet';
+    ov.className = 'sheetbg hidden';
+    ov.innerHTML = '<div class="sheet" style="max-height:86vh;overflow-y:auto">'
+      + '<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">'
+      + '<img id="adIcon" src="" alt="" style="width:66px;height:66px;border-radius:16px;object-fit:cover;border:1px solid rgba(255,255,255,.14);flex-shrink:0">'
+      + '<div style="min-width:0;flex:1"><div id="adName" style="font-size:18px;font-weight:800;color:#fff;line-height:1.2"></div>'
+      + '<div id="adDev" style="font-size:12px;color:var(--gray,#9aa4b2);margin-top:3px"></div>'
+      + '<div id="adBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>'
+      + '<button type="button" id="adCloseX" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:999px;width:32px;height:32px;font-size:14px;cursor:pointer;flex-shrink:0">✕</button>'
+      + '</div>'
+      + '<button class="btn" id="adInstallBtn" style="margin:0 0 14px">Install</button>'
+      + '<div id="adShots" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px"></div>'
+      + '<div id="adWhatsNew" class="hidden" style="padding:10px 12px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);margin-bottom:10px;font-size:12px;line-height:1.45;white-space:pre-wrap"></div>'
+      + '<div id="adDesc" style="font-size:13px;line-height:1.5;color:rgba(255,255,255,.88);white-space:pre-wrap;margin-bottom:10px"></div>'
+      + '<div id="adBundle" style="font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gray);word-break:break-all"></div>'
+      + '</div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function(ev){ if(ev.target === ov) ov.classList.add('hidden'); });
+    el('adCloseX').addEventListener('click', function(){ ov.classList.add('hidden'); });
+  }
+  el('adIcon').src = h.icon || '/sidebot-icon.png';
+  el('adName').textContent = h.name || h.bundle || '';
+  el('adDev').textContent = h.dev || h.source || '';
+  var badges = [];
+  if(h.version) badges.push('v' + h.version);
+  if(h.source) badges.push(h.source);
+  if(h.cat) badges.push(h.cat);
+  if(h.size) badges.push(h.size);
+  if(h.date) badges.push(h.date);
+  el('adBadges').innerHTML = badges.map(function(b){ return '<span style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#cbd5e1">'+esc(b)+'</span>'; }).join('');
+  var sh = el('adShots');
+  if(h.shots && h.shots.length){
+    sh.innerHTML = h.shots.map(function(u){ return '<img src="'+esc(u)+'" alt="" style="height:210px;border-radius:14px;object-fit:cover;border:1px solid rgba(255,255,255,.12);flex-shrink:0" onerror="this.remove()">'; }).join('');
+    sh.classList.remove('hidden');
+  } else {
+    sh.innerHTML = '';
+    sh.classList.add('hidden');
+  }
+  var wn = el('adWhatsNew');
+  if(h.whats_new){
+    wn.textContent = _l4('Що нового:\n','Что нового:\n','Was ist neu:\n','What\'s New:\n') + h.whats_new;
+    wn.classList.remove('hidden');
+  } else { wn.classList.add('hidden'); }
+  el('adDesc').textContent = h.desc || _l4('Опис відсутній у репозиторії.','Описание отсутствует в репозитории.','Keine Beschreibung im Repo.','No description in repository.');
+  el('adBundle').textContent = 'Bundle ID: ' + (h.bundle || '');
+  var ib = el('adInstallBtn');
+  ib.textContent = T('installBtn');
+  ib.onclick = function(){
+    ov.classList.add('hidden');
+    var dest = S.installDest || 'phone';
+    if(S.ask && dest === 'phone'){
+      openSignOpts('program', {name:h.name || '', bundle:h.bundle}, function(so){
+        send({action:'install_program', bundle:h.bundle, dest:dest, sign_opts:so});
+      });
+      return;
+    }
+    send({action:'install_program', bundle:h.bundle, dest:dest});
+  };
+  ov.classList.remove('hidden');
 }
 var INSTALL_DESTS = [
   ['phone', 'SideBot', '/sidebot-icon.png'],
@@ -2697,7 +2778,8 @@ if(el('importOtaChk')){
 }
 function bindRowBtns(box){
   box.querySelectorAll('.rowbtn').forEach(function(b){
-    b.addEventListener('click', function(){
+    b.addEventListener('click', function(ev){
+      ev.stopPropagation();
       var dest = S.installDest || 'phone';
       if(S.ask && dest === 'phone'){
         openSignOpts('program', {name:b.dataset.n || '', bundle:b.dataset.b}, function(so){
@@ -2706,6 +2788,12 @@ function bindRowBtns(box){
         return;
       }
       send({action:'install_program', bundle: b.dataset.b, dest: dest});
+    });
+  });
+  box.querySelectorAll('.resrow[data-app]').forEach(function(r){
+    r.addEventListener('click', function(){
+      var h = window._appCatalogMap && window._appCatalogMap[r.getAttribute('data-app')];
+      if(h) openAppDetail(h);
     });
   });
 }
@@ -2985,18 +3073,26 @@ function renderNews(){
     + '<p>'+esc(_tgDesc)+'</p>'
     + '<a class="btn" href="https://t.me/+JZvM5URw3rw2N2Yy" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;margin-top:8px;padding:10px 14px;font-size:14px">'+esc(_tgBtn)+'</a>'
     + '</div>';
+  var _updHtml = '';
+  if(S.recent_updates && S.recent_updates.length){
+    var _updTitle = _l4('Свіжі оновлення з репозиторіїв','Свежие обновления из репозиториев','Aktuelle Repo-Updates','Recent Repo Updates');
+    _updHtml = '<h2 style="font-size:16px;font-weight:800;margin:16px 0 8px;color:#fff">'+esc(_updTitle)+'</h2>'
+      + S.recent_updates.map(function(h){ return appRow(h); }).join('');
+  }
   if(S.news.length){
     box.innerHTML = _tgCard + S.news.map(function(n){
       return '<div class="newscard"><h3>'+esc(n.t||'')+'</h3>'
         + (n.c ? '<p>'+esc(n.c)+'</p>' : '')
         + (n.d ? '<div class="d">'+esc(n.d)+'</div>' : '') + '</div>';
-    }).join('');
+    }).join('') + _updHtml;
+    bindRowBtns(box);
     return;
   }
   var st = S.status || {};
   box.innerHTML = _tgCard + '<div class="newscard"><h3>SideBot</h3>'
     + '<p>'+esc(T('newsStatus', st.build||'?', st.apps||0, st.srcs||0, S.backend))+'</p>'
-    + '<div class="d">'+esc(T('newsNone'))+'</div></div>';
+    + '<div class="d">'+esc(T('newsNone'))+'</div></div>' + _updHtml;
+  bindRowBtns(box);
 }
 
 /* ---------- Sources ---------- */
@@ -3061,13 +3157,59 @@ function catLabel(id){ var m = BROWSE_CAT_MAP[LANG] || BROWSE_CAT_MAP.en; return
 var browseLoaded = false, browseMode = 'list', browseOffset = 0, browseMore = false;
 var browseItems = [];
 try{ S.browseCat = localStorage.getItem('sb_browse_cat') || ''; }catch(e){ S.browseCat = ''; }
+try{ S.browseRepo = localStorage.getItem('sb_browse_repo') || ''; }catch(e){ S.browseRepo = ''; }
+if(el('toggleUrlBarBtn')){
+  el('toggleUrlBarBtn').addEventListener('click', function(){
+    var w = el('ipaUrlWrap');
+    if(w){ w.classList.toggle('hidden'); if(!w.classList.contains('hidden') && el('ipaUrlInput')) el('ipaUrlInput').focus(); }
+  });
+}
 if(el('srcGroupBtn')){
   el('srcGroupBtn').addEventListener('click', function(){
     var m = el('srcGroupMenu');
+    if(el('repoFilterMenu')) el('repoFilterMenu').classList.add('hidden');
     if(m) m.classList.toggle('hidden');
   });
 }
+if(el('repoFilterBtn')){
+  el('repoFilterBtn').addEventListener('click', function(){
+    var m = el('repoFilterMenu');
+    if(el('srcGroupMenu')) el('srcGroupMenu').classList.add('hidden');
+    if(m) m.classList.toggle('hidden');
+  });
+}
+function renderRepoFilter(){
+  var lbl = el('repoFilterLabel'), menu = el('repoFilterMenu');
+  if(!lbl || !menu) return;
+  var cur = S.browseRepo || '';
+  var allLbl = _l4('📦 Усі репо','📦 Все репо','📦 Alle Repos','📦 All Repos');
+  lbl.textContent = cur ? ('📦 ' + cur) : allLbl;
+  var list = (S.browseSources && S.browseSources.length) ? S.browseSources : (S.srcs || []).filter(function(s){ return s.e; }).map(function(s){ return s.n || s.id; });
+  var opts = [''].concat(list);
+  menu.innerHTML = opts.map(function(name){
+    var act = (name === cur);
+    var t = name ? name : allLbl;
+    return '<button type="button" data-rf="'+esc(name)+'" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:'+(act?'rgba(10,132,255,.18)':'transparent')+';border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#fff;font-size:13px;text-align:left;cursor:pointer"><span>'+esc(t)+'</span>'+(act?'<span style="color:#0a84ff;font-weight:700">✓</span>':'')+'</button>';
+  }).join('');
+  Array.prototype.forEach.call(menu.querySelectorAll('[data-rf]'), function(b){
+    b.addEventListener('click', function(){
+      S.browseRepo = b.getAttribute('data-rf') || '';
+      try{ localStorage.setItem('sb_browse_repo', S.browseRepo); }catch(err){}
+      menu.classList.add('hidden');
+      renderRepoFilter();
+      var q = (el('q') && el('q').value || '').trim();
+      if(q.length >= 2){
+        browseMode = 'search';
+        send({action:'search_programs', query:q, category:S.browseCat, source:S.browseRepo});
+      } else {
+        browseLoaded = false;
+        loadBrowseList(0);
+      }
+    });
+  });
+}
 function renderBrowse(){
+  renderRepoFilter();
   var lbl = el('srcGroupLabel'), menu = el('srcGroupMenu');
   if(lbl && menu){
     var cur = S.browseCat || '';
@@ -3085,7 +3227,7 @@ function renderBrowse(){
         var q = (el('q') && el('q').value || '').trim();
         if(q.length >= 2){
           browseMode = 'search';
-          send({action:'search_programs', query:q, category:S.browseCat});
+          send({action:'search_programs', query:q, category:S.browseCat, source:S.browseRepo});
         } else {
           browseLoaded = false;
           loadBrowseList(0);
@@ -3122,11 +3264,12 @@ function loadBrowseList(offset){
   if(off === 0){ browseItems = []; browseOffset = 0; }
   browseMode = 'list';
   el('searchResults').innerHTML = '<div class="empty">'+esc(T('loadingApps'))+'</div>';
-  apiCmd({action:'list_programs', offset: off, limit: 30, category: S.browseCat || ''}, 60000).then(function(r){
+  apiCmd({action:'list_programs', offset: off, limit: 30, category: S.browseCat || '', source: S.browseRepo || ''}, 60000).then(function(r){
     if(!r || r.ok === false){
       el('searchResults').innerHTML = '<div class="resrow"><b>'+esc(T('loadFailed'))+'</b><div class="meta">'+esc((r && r.text) || T('loadFailedHint'))+'</div></div>';
       return;
     }
+    if(r.sources_list && r.sources_list.length){ S.browseSources = r.sources_list; renderRepoFilter(); }
     browseItems = browseItems.concat(r.items || []);
     browseOffset = off + (r.items || []).length;
     browseMore = !!r.more;
@@ -3140,7 +3283,7 @@ el('searchBtn').addEventListener('click', function(){
   var q = el('q').value.trim();
   if(q.length < 2){ return; }
   browseMode = 'search';
-  send({action:'search_programs', query:q, category: S.browseCat || ''});
+  send({action:'search_programs', query:q, category: S.browseCat || '', source: S.browseRepo || ''});
 });
 el('q').addEventListener('input', function(){
   if(el('q').value.trim().length === 0 && browseMode === 'search'){
