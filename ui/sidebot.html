@@ -428,7 +428,7 @@
     <div class="topbar"><span class="brand" id="browseBrandBtn" style="cursor:pointer">SideBot</span><button class="profchip" data-profchip aria-label="Profile"><span class="plab"></span><span class="chev">▾</span></button></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
       <h1 data-i18n="browse" style="margin:0;font-size:32px;font-weight:800;letter-spacing:-.5px">Browse</h1>
-      <button class="as-neon-btn" id="appstoreBtn" data-appstore-link style="padding:7px 14px;font-size:13px;font-weight:700;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:1px solid rgba(96,165,250,.55);color:#fff;box-shadow:0 4px 18px rgba(37,99,235,.45)"><img src="/appstore-icon.png?v=1" alt="" style="width:18px;height:18px;border-radius:5px;object-fit:cover;display:block"> App Store</button>
+      <button class="as-neon-btn" id="appstoreBtn" data-appstore-link style="padding:7px 14px;font-size:13px;font-weight:700;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:1px solid rgba(96,165,250,.55);color:#fff;box-shadow:0 4px 18px rgba(37,99,235,.45);display:inline-flex;align-items:center;gap:7px"><svg style="width:18px;height:18px;flex-shrink:0" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L5.5 16.5"/><path d="M12 4L18.5 16.5"/><path d="M4.5 14h15"/><path d="M7.5 19.5l1.2-2.2"/><path d="M16.5 19.5l-1.2-2.2"/></svg><span>App Store</span></button>
     </div>
     <div style="display:flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin-bottom:8px">
       <svg style="width:16px;height:16px;stroke:#94a3b8;fill:none;stroke-width:2;flex-shrink:0" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
@@ -2649,6 +2649,36 @@ function startJobPoll(jid, label, kind){
   jobTimer = setInterval(pollOnce, 1000);
 }
 window._appCatalogMap = window._appCatalogMap || {};
+function getFavApps(){
+  try{ return JSON.parse(localStorage.getItem('sb_fav_apps') || '{}') || {}; }catch(e){ return {}; }
+}
+function isFavApp(bundle){
+  return !!(bundle && getFavApps()[bundle]);
+}
+function toggleFavApp(h){
+  if(!h || !h.bundle) return false;
+  var m = getFavApps();
+  if(m[h.bundle]){
+    delete m[h.bundle];
+  } else {
+    m[h.bundle] = { bundle: h.bundle, name: h.name || h.bundle, icon: h.icon || '', version: h.version || '', source: h.source || '', date: h.date || '' };
+  }
+  try{ localStorage.setItem('sb_fav_apps', JSON.stringify(m)); }catch(e){}
+  return !!m[h.bundle];
+}
+function catSvg(id){
+  var s = 'style="width:13px;height:13px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"';
+  if(!id) return '';
+  if(id === 'games') return '<svg '+s+' viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>';
+  if(id === 'social') return '<svg '+s+' viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+  if(id === 'media' || id === 'video') return '<svg '+s+' viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>';
+  if(id === 'emulators') return '<svg '+s+' viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="9" y1="6" x2="15" y2="6"/><circle cx="12" cy="17" r="1.5"/></svg>';
+  if(id === 'utilities' || id === 'tools') return '<svg '+s+' viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
+  if(id === 'music') return '<svg '+s+' viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  if(id === 'photo') return '<svg '+s+' viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>';
+  if(id === 'ai') return '<svg '+s+' viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
+  return '<svg '+s+' viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
+}
 function heroCard(h, badge){
   if(!h) return '';
   if(h.bundle) window._appCatalogMap[h.bundle] = h;
@@ -2683,15 +2713,18 @@ function appRow(h){
   if(h.source) metaParts.push(h.source);
   if(h.size) metaParts.push(h.size);
   var sub = h.desc ? h.desc.replace(/\s+/g,' ').slice(0, 68) : (h.dev || h.bundle || '');
-  return '<div class="resrow" data-app="'+esc(h.bundle || '')+'" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;margin:0;border-radius:0">'
+  var favOn = isFavApp(h.bundle);
+  return '<div class="resrow" data-app="'+esc(h.bundle || '')+'" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;margin:0;border-radius:0">'
     + '<div style="display:flex;gap:12px;align-items:center;min-width:0;flex:1">'
     + ic
     + '<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(h.name)+'</div>'
     + '<div class="meta" style="font-size:11px;color:#38bdf8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(metaParts.join(' · ') || h.bundle)+'</div>'
     + (sub ? '<div class="meta" style="font-size:11px;color:var(--gray,#9aa4b2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(sub)+'</div>' : '')
     + '</div></div>'
-    + '<button type="button" class="rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'" style="width:auto;min-height:0;height:30px;margin:0;padding:0 15px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.35);color:#7dd3fc;flex-shrink:0;cursor:pointer">'+esc(T('installBtn'))+'</button>'
-    + '</div>';
+    + '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0">'
+    + '<button type="button" class="favbtn" data-fav="'+esc(h.bundle || '')+'" title="Favorite" style="width:28px;height:28px;min-height:0;padding:0;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:'+(favOn?'#fbbf24':'#94a3b8')+';font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center">'+(favOn?'★':'☆')+'</button>'
+    + '<button type="button" class="rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'" style="width:auto;min-height:0;height:30px;margin:0;padding:0 14px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.35);color:#7dd3fc;flex-shrink:0;cursor:pointer">'+esc(T('installBtn'))+'</button>'
+    + '</div></div>';
 }
 function openAppDetail(h){
   if(!h) return;
@@ -2828,6 +2861,17 @@ function bindRowBtns(box){
         return;
       }
       send({action:'install_program', bundle: b.dataset.b, dest: dest});
+    });
+  });
+  box.querySelectorAll('.favbtn').forEach(function(b){
+    b.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var bnd = b.getAttribute('data-fav');
+      var h = window._appCatalogMap && window._appCatalogMap[bnd];
+      if(!h) return;
+      var on = toggleFavApp(h);
+      b.textContent = on ? '★' : '☆';
+      b.style.color = on ? '#fbbf24' : '#94a3b8';
     });
   });
   box.querySelectorAll('.resrow[data-app]').forEach(function(r){
@@ -3088,6 +3132,10 @@ function hideDetail(){ el('detail').classList.add('hidden'); }
 el('detailClose').addEventListener('click', hideDetail);
 el('detail').addEventListener('click', function(e){ if(e.target === el('detail')) hideDetail(); });
 function showTab(name){
+  if((document.documentElement.getAttribute('data-tabstyle') || 'classic') === 'appstore' && !window._allowLeaveStore){
+    if(typeof window.handleStoreTab === 'function'){ window.handleStoreTab(name); return; }
+  }
+  window._curTab = name;
   ['news','sources','browse','apps','settings'].forEach(function(t){
     el('tab-'+t).classList.toggle('hidden', t!==name);
   });
@@ -3238,12 +3286,12 @@ if(el('repoFilterBtn')){
 }
 (function(){
   var _classicTabs = null;
-  var _storeModeView = 'browse';
+  var _updSortDesc = true;
   var _storeTabs = {
     news: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', lbl: function(){ return _l4('Головна','Главная','Start','Home'); } },
     sources: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8"/><path d="M8.5 12.5L12 16l3.5-3.5"/><circle cx="19.5" cy="4.5" r="2.5" fill="#3b82f6" stroke="none"/></svg>', lbl: function(){ return _l4('Оновлення','Обновления','Updates','Updates'); } },
     browse: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', lbl: function(){ return _l4('Огляд','Обзор','Entdecken','Browse'); } },
-    apps: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L19 12L12 21L5 12Z"/></svg>', lbl: function(){ return _l4('Репо','Репо','Repos','Repos'); } },
+    apps: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>', lbl: function(){ return _l4('Улюблені','Избранное','Favoriten','Favorites'); } },
     settings: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>', lbl: function(){ return _l4('Пошук','Поиск','Suche','Search'); } }
   };
   function saveClassicTabs(){
@@ -3260,13 +3308,63 @@ if(el('repoFilterBtn')){
     Array.prototype.forEach.call(document.querySelectorAll('.tabbar button[data-tab]'), function(b){
       b.classList.toggle('active', b.getAttribute('data-tab') === tabKey);
     });
-    if(typeof window.moveTabPill === 'function') window.moveTabPill(tabKey);
+    if(typeof window._sbSyncPill === 'function') window._sbSyncPill();
   }
-  function handleStoreTab(t){
-    _storeModeView = t;
-    if(typeof showTab === 'function' && currentTab !== 'browse') showTab('browse');
+  function renderStoreUpdates(box){
+    var pool = (S.recent_updates && S.recent_updates.length) ? S.recent_updates.slice() : browseItems.slice();
+    pool.sort(function(a,b){
+      var da = String(a.date||''), db = String(b.date||'');
+      return _updSortDesc ? db.localeCompare(da) : da.localeCompare(db);
+    });
+    var bar = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">'
+      + '<div style="font-size:19px;font-weight:800;color:#fff">'+esc(_l4('Оновлення додатків','Обновления приложений','App-Updates','App Updates'))+'</div>'
+      + '<button type="button" id="updSortToggleBtn" style="padding:5px 11px;border-radius:999px;background:rgba(59,130,246,.2);border:1px solid rgba(96,165,250,.45);color:#93c5fd;font-size:11px;font-weight:700;cursor:pointer">'+esc(_updSortDesc ? _l4('↓ Новіші спочатку','↓ Сначала новые','↓ Neueste zuerst','↓ Newest first') : _l4('↑ Давніші спочатку','↑ Сначала старые','↑ Älteste zuerst','↑ Oldest first'))+'</button>'
+      + '</div>';
+    if(!pool.length){
+      box.innerHTML = bar + '<div class="resrow"><b>'+esc(_l4('Оновлень поки немає','Обновлений пока нет','Noch keine Updates','No updates yet'))+'</b></div>';
+    } else {
+      var _hero = pool[0], _rest = pool.slice(1, 25);
+      var _h = bar + heroCard(_hero, _l4('ОНОВЛЕНО · ','ОБНОВЛЕНО · ','AKTUALISIERT · ','UPDATED · ') + (_hero.date || _hero.source || ''));
+      if(_rest.length){
+        _h += '<div style="border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden">'+_rest.map(appRow).join('')+'</div>';
+      }
+      box.innerHTML = _h;
+      bindRowBtns(box);
+    }
+    var sb = el('updSortToggleBtn');
+    if(sb) sb.addEventListener('click', function(){ _updSortDesc = !_updSortDesc; renderStoreUpdates(box); });
+  }
+  function renderStoreFavorites(box){
+    var favs = getFavApps();
+    var keys = Object.keys(favs);
+    var hdr = '<div style="margin-bottom:10px"><div style="font-size:19px;font-weight:800;color:#fff">'+esc(_l4('Улюблені додатки','Избранные приложения','Favoriten','Favorite Apps'))+'</div>'
+      + '<div style="font-size:12px;color:#94a3b8;margin-top:2px">'+esc(_l4('Відстеження нових версій у репозиторіях','Отслеживание новых версий в репозиториях','Neue Versionen aus Repos verfolgen','Track new versions in repos'))+'</div></div>';
+    if(!keys.length){
+      box.innerHTML = hdr + '<div class="resrow"><b>'+esc(_l4('Список порожній','Список пуст','Noch keine Favoriten','No favorites yet'))+'</b><div class="meta">'+esc(_l4('Натисни ☆ біля будь-якого додатка, щоб стежити за його оновленнями.','Нажми ☆ рядом с любым приложением, чтобы следить за обновлениями.','Tippe auf ☆ bei einer App, um Updates zu verfolgen.','Tap ☆ on any app to track its updates.'))+'</div></div>';
+      return;
+    }
+    var liveMap = {};
+    (browseItems || []).concat(S.recent_updates || []).forEach(function(it){ if(it && it.bundle) liveMap[it.bundle] = it; });
+    var items = keys.map(function(k){
+      var f = favs[k], live = liveMap[k];
+      if(live){
+        var upd = (live.version && f.version && live.version !== f.version);
+        var copy = Object.assign({}, live);
+        if(upd) copy.desc = '🔔 ' + _l4('Нова версія v','Новая версия v','Neue Version v','New v') + live.version + (copy.desc ? ' · ' + copy.desc : '');
+        return copy;
+      }
+      return f;
+    });
+    box.innerHTML = hdr + '<div style="border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden">'+items.map(appRow).join('')+'</div>';
+    bindRowBtns(box);
+  }
+  window.handleStoreTab = function(t){
+    window._allowLeaveStore = true;
+    if(window._curTab !== 'browse') showTab('browse');
+    window._allowLeaveStore = false;
     setActiveBarBtn(t);
     var box = el('searchResults');
+    if(!box) return;
     if(t === 'news'){
       if(el('q')) el('q').value = '';
       S.browseCat = ''; S.browseRepo = '';
@@ -3275,32 +3373,20 @@ if(el('repoFilterBtn')){
       loadBrowseList(0);
       window.scrollTo({top:0,behavior:'smooth'});
     } else if(t === 'sources'){
-      var updList = (S.recent_updates && S.recent_updates.length) ? S.recent_updates : browseItems.slice().sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); }).slice(0, 15);
-      if(box && updList.length){
-        var _hero = updList[0], _rest = updList.slice(1);
-        var _h = heroCard(_hero, _l4('ОНОВЛЕНО · ','ОБНОВЛЕНО · ','AKTUALISIERT · ','UPDATED · ') + (_hero.date || _hero.source || ''));
-        if(_rest.length){
-          _h += '<div style="margin:8px 2px 8px;font-size:19px;font-weight:800;color:#fff">'+esc(_l4('Свіжі оновлення','Свежие обновления','Aktuelle Updates','Recent Updates'))+'</div>'
-            + '<div style="border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden">'+_rest.map(appRow).join('')+'</div>';
-        }
-        box.innerHTML = _h;
-        bindRowBtns(box);
-      } else if(box){
-        box.innerHTML = '<div class="resrow"><b>'+esc(_l4('Оновлень поки немає','Обновлений пока нет','Noch keine Updates','No updates yet'))+'</b></div>';
-      }
+      renderStoreUpdates(box);
       window.scrollTo({top:0,behavior:'smooth'});
     } else if(t === 'browse'){
       browseLoaded = false;
       loadBrowseList(0);
       window.scrollTo({top:0,behavior:'smooth'});
     } else if(t === 'apps'){
-      var rc = el('repoChipsRow');
-      if(rc) rc.scrollIntoView({behavior:'smooth', block:'center'});
+      renderStoreFavorites(box);
+      window.scrollTo({top:0,behavior:'smooth'});
     } else if(t === 'settings'){
       var qi = el('q');
       if(qi){ qi.scrollIntoView({behavior:'smooth', block:'center'}); qi.focus(); }
     }
-  }
+  };
   window.applyTabStyle = function(st){
     saveClassicTabs();
     var v = (st === 'appstore') ? 'appstore' : 'classic';
@@ -3334,7 +3420,7 @@ if(el('repoFilterBtn')){
       el('sbTabStyleAppStore').style.borderColor = (v === 'appstore') ? 'rgba(56,189,248,.65)' : 'rgba(255,255,255,.14)';
       el('sbTabStyleAppStore').style.color = (v === 'appstore') ? '#7dd3fc' : '#cbd5e1';
     }
-    setActiveBarBtn(v === 'appstore' ? 'browse' : (typeof currentTab === 'string' ? currentTab : 'browse'));
+    setActiveBarBtn(v === 'appstore' ? 'browse' : (window._curTab || 'browse'));
   };
   try{ window.applyTabStyle(localStorage.getItem('sb_tab_style') || 'classic'); }catch(e){ window.applyTabStyle('classic'); }
   if(el('sbTabStyleClassic')) el('sbTabStyleClassic').addEventListener('click', function(){ window.applyTabStyle('classic'); });
@@ -3342,7 +3428,7 @@ if(el('repoFilterBtn')){
   if(el('browseBrandBtn')) el('browseBrandBtn').addEventListener('click', function(){
     if((document.documentElement.getAttribute('data-tabstyle')||'classic') === 'appstore'){
       window.applyTabStyle('classic');
-      if(typeof showTab==='function') showTab('browse');
+      window._allowLeaveStore = true; showTab('browse'); window._allowLeaveStore = false;
     }
   });
   var _lastBrTap = 0;
@@ -3362,7 +3448,7 @@ if(el('repoFilterBtn')){
       }
       if(curStyle === 'appstore'){
         ev.stopImmediatePropagation();
-        handleStoreTab(t);
+        window.handleStoreTab(t);
       }
     }, true);
   });
@@ -3402,7 +3488,7 @@ function renderBrowse(){
     var cur = S.browseCat || '';
     crow.innerHTML = BROWSE_CATS.map(function(id){
       var act = (id === cur);
-      return '<button type="button" data-srcg="'+esc(id)+'" style="white-space:nowrap;flex-shrink:0;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid '+(act?'#3b82f6':'rgba(255,255,255,.11)')+';background:'+(act?'#2563eb':'rgba(255,255,255,.05)')+';color:'+(act?'#fff':'#cbd5e1')+'">'+esc(catLabel(id))+'</button>';
+      return '<button type="button" data-srcg="'+esc(id)+'" style="white-space:nowrap;flex-shrink:0;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;border:1px solid '+(act?'#3b82f6':'rgba(255,255,255,.11)')+';background:'+(act?'#2563eb':'rgba(255,255,255,.05)')+';color:'+(act?'#fff':'#cbd5e1')+'">'+catSvg(id)+'<span>'+esc(catLabel(id))+'</span></button>';
     }).join('');
     Array.prototype.forEach.call(crow.querySelectorAll('[data-srcg]'), function(b){
       b.addEventListener('click', function(){
