@@ -499,11 +499,12 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                         let d = rem / 86400;
                         let h = (rem % 86400) / 3600;
                         let m = (rem % 3600) / 60;
+                        let s = rem % 60;
                         match lang.as_str() {
-                            "ru" => if d > 0 { format!("{d} дн {h} ч {m} мин") } else { format!("{h} ч {m} мин") },
-                            "de" => if d > 0 { format!("{d}T {h}Std {m}Min") } else { format!("{h}Std {m}Min") },
-                            "en" => if d > 0 { format!("{d}d {h}h {m}m") } else { format!("{h}h {m}m") },
-                            _ => if d > 0 { format!("{d} дн {h} год {m} хв") } else { format!("{h} год {m} хв") },
+                            "ru" => if d > 0 { format!("{d} дн {h} ч {m} мин {s} сек") } else { format!("{h} ч {m} мин {s} сек") },
+                            "de" => if d > 0 { format!("{d}T {h}Std {m}Min {s}Sek") } else { format!("{h}Std {m}Min {s}Sek") },
+                            "en" => if d > 0 { format!("{d}d {h}h {m}m {s}s") } else { format!("{h}h {m}m {s}s") },
+                            _ => if d > 0 { format!("{d} дн {h} год {m} хв {s} сек") } else { format!("{h} год {m} хв {s} сек") },
                         }
                     };
                     let mut lines = vec![format!("Використано: {} з {} (залишилось {})", list.len(), max, left)];
@@ -517,7 +518,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                         if !bid.is_empty() { line.push_str(&format!(" ({bid})")); }
                         if !exp_s.is_empty() { line.push_str(&format!(" — {exp_s}")); }
                         lines.push(line);
-                        items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s }));
+                        items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s, "exp_ts": exp_ts }));
                     }
                     json!({ "ok": true, "text": lines.join("\n"), "items": items, "state": build_state(app) })
                 }
@@ -540,11 +541,12 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                     let d = rem / 86400;
                     let h = (rem % 86400) / 3600;
                     let m = (rem % 3600) / 60;
+                    let s = rem % 60;
                     match lang.as_str() {
-                        "ru" => if d > 0 { format!("{d} дн {h} ч {m} мин") } else { format!("{h} ч {m} мин") },
-                        "de" => if d > 0 { format!("{d}T {h}Std {m}Min") } else { format!("{h}Std {m}Min") },
-                        "en" => if d > 0 { format!("{d}d {h}h {m}m") } else { format!("{h}h {m}m") },
-                        _ => if d > 0 { format!("{d} дн {h} год {m} хв") } else { format!("{h} год {m} хв") },
+                        "ru" => if d > 0 { format!("{d} дн {h} ч {m} мин {s} сек") } else { format!("{h} ч {m} мин {s} сек") },
+                        "de" => if d > 0 { format!("{d}T {h}Std {m}Min {s}Sek") } else { format!("{h}Std {m}Min {s}Sek") },
+                        "en" => if d > 0 { format!("{d}d {h}h {m}m {s}s") } else { format!("{h}h {m}m {s}s") },
+                        _ => if d > 0 { format!("{d} дн {h} год {m} хв {s} сек") } else { format!("{h} год {m} хв {s} сек") },
                     }
                 };
                 let mut lines = vec![format!("Використано: {} з {} (залишилось {})", list.len(), max, left)];
@@ -558,7 +560,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                     if !bid.is_empty() { line.push_str(&format!(" ({bid})")); }
                     if !exp_s.is_empty() { line.push_str(&format!(" — {exp_s}")); }
                     lines.push(line);
-                    items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s }));
+                    items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s, "exp_ts": exp_ts }));
                 }
                 json!({ "ok": true, "text": lines.join("\n"), "items": items, "state": build_state(app) })
             } else {
