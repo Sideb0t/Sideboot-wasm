@@ -385,10 +385,20 @@ fn int_val(d: &Dictionary, key: &str) -> Option<i64> {
 
 pub async fn battery_info(session: &Session) -> Result<String, String> {
     let mut s = ServiceConn::open(session, DIAGNOSTICS).await?;
-    let reply = s.request(&dict(&[
+    let mut reply = s.request(&dict(&[
         ("Request", Value::String("IORegistry".into())),
         ("EntryClass", Value::String("IOPMPowerSource".into())),
     ])).await?;
+    if reply.get("Diagnostics").and_then(Value::as_dictionary).map(|d| d.is_empty()).unwrap_or(true) {
+        if let Ok(r2) = s.request(&dict(&[
+            ("Request", Value::String("IORegistry".into())),
+            ("EntryName", Value::String("AppleSmartBattery".into())),
+        ])).await {
+            if r2.get("Diagnostics").is_some() {
+                reply = r2;
+            }
+        }
+    }
     let mut gg = Dictionary::new();
     if let Ok(gr) = s.request(&dict(&[("Request", Value::String("GasGauge".into()))])).await {
         if let Some(d) = gr.get("Diagnostics").and_then(Value::as_dictionary) {

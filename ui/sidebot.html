@@ -633,6 +633,7 @@
             <button class="btn" id="tlDiagBtn" style="margin:0;flex:1" data-i18n="toolDiagBtn">Перевірити</button>
             <button class="btn ghost" id="tlRebootBtn" style="margin:0;width:auto;padding:8px 12px" data-i18n="toolRebootBtn">Ребут</button>
           </div>
+          <pre id="tlDiagOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(56,189,248,.24);border-radius:10px;padding:10px;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin:8px 0 0"></pre>
         </div>
         <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
           <div style="font-weight:700;font-size:13px" data-i18n="toolLocTitle">📍 Підміна GPS</div>
@@ -4520,7 +4521,7 @@ if(!S.loaded){ refreshState(); }
     });
   }
   function runSbTool(action, extra, btn){
-    var outEl = document.getElementById('sbToolOut');
+    var outEl = (action === 'tool_diag' && document.getElementById('tlDiagOut')) || document.getElementById('sbToolOut');
     var imgEl = document.getElementById('sbToolImg');
     var oldTxt = btn ? btn.textContent : '';
     if(btn){ btn.disabled = true; btn.textContent = '⏳'; }
