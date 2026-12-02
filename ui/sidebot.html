@@ -2689,24 +2689,24 @@ function openAppDetail(h){
   if(!ov){
     ov = document.createElement('div');
     ov.id = 'appDetailSheet';
-    ov.className = 'sheetbg hidden';
-    ov.innerHTML = '<div class="sheet" style="max-height:86vh;overflow-y:auto">'
-      + '<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">'
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:none;align-items:flex-end;justify-content:center;padding:12px 12px 20px';
+    ov.innerHTML = '<div style="display:block;width:100%;max-width:480px;max-height:84vh;overflow-y:auto;background:rgba(16,22,36,.98);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.65);box-sizing:border-box">'
+      + '<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">'
       + '<img id="adIcon" src="" alt="" style="width:66px;height:66px;border-radius:16px;object-fit:cover;border:1px solid rgba(255,255,255,.14);flex-shrink:0">'
-      + '<div style="min-width:0;flex:1"><div id="adName" style="font-size:18px;font-weight:800;color:#fff;line-height:1.2"></div>'
+      + '<div style="min-width:0;flex:1"><div id="adName" style="font-size:18px;font-weight:800;color:#fff;line-height:1.2;word-break:break-word"></div>'
       + '<div id="adDev" style="font-size:12px;color:var(--gray,#9aa4b2);margin-top:3px"></div>'
       + '<div id="adBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div></div>'
       + '<button type="button" id="adCloseX" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:999px;width:32px;height:32px;font-size:14px;cursor:pointer;flex-shrink:0">✕</button>'
       + '</div>'
-      + '<button class="btn" id="adInstallBtn" style="margin:0 0 14px">Install</button>'
+      + '<button type="button" class="btn" id="adInstallBtn" style="margin:0 0 14px;width:100%">Install</button>'
       + '<div id="adShots" style="display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;margin-bottom:12px"></div>'
-      + '<div id="adWhatsNew" class="hidden" style="padding:10px 12px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);margin-bottom:10px;font-size:12px;line-height:1.45;white-space:pre-wrap"></div>'
-      + '<div id="adDesc" style="font-size:13px;line-height:1.5;color:rgba(255,255,255,.88);white-space:pre-wrap;margin-bottom:10px"></div>'
+      + '<div id="adWhatsNew" class="hidden" style="padding:10px 12px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.2);margin-bottom:10px;font-size:12px;line-height:1.45;white-space:pre-wrap;color:#e2e8f0"></div>'
+      + '<div id="adDesc" style="font-size:13px;line-height:1.5;color:rgba(255,255,255,.88);white-space:pre-wrap;margin-bottom:10px;word-break:break-word"></div>'
       + '<div id="adBundle" style="font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gray);word-break:break-all"></div>'
       + '</div>';
     document.body.appendChild(ov);
-    ov.addEventListener('click', function(ev){ if(ev.target === ov) ov.classList.add('hidden'); });
-    el('adCloseX').addEventListener('click', function(){ ov.classList.add('hidden'); });
+    ov.addEventListener('click', function(ev){ if(ev.target === ov) ov.style.display = 'none'; });
+    el('adCloseX').addEventListener('click', function(){ ov.style.display = 'none'; });
   }
   el('adIcon').src = h.icon || '/sidebot-icon.png';
   el('adName').textContent = h.name || h.bundle || '';
@@ -2736,7 +2736,7 @@ function openAppDetail(h){
   var ib = el('adInstallBtn');
   ib.textContent = T('installBtn');
   ib.onclick = function(){
-    ov.classList.add('hidden');
+    ov.style.display = 'none';
     var dest = S.installDest || 'phone';
     if(S.ask && dest === 'phone'){
       openSignOpts('program', {name:h.name || '', bundle:h.bundle}, function(so){
@@ -2746,7 +2746,7 @@ function openAppDetail(h){
     }
     send({action:'install_program', bundle:h.bundle, dest:dest});
   };
-  ov.classList.remove('hidden');
+  ov.style.display = 'flex';
 }
 var INSTALL_DESTS = [
   ['phone', 'SideBot', '/sidebot-icon.png'],
