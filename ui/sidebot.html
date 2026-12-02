@@ -422,39 +422,47 @@
   <section id="tab-browse" class="hidden">
     <div class="topbar"><span class="brand">SideBot</span><button class="profchip" data-profchip aria-label="Profile"><span class="plab"></span><span class="chev">▾</span></button></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
-      <h1 data-i18n="browse" style="margin:0">Browse</h1>
+      <h1 data-i18n="browse" style="margin:0;font-size:28px;font-weight:800;letter-spacing:-.4px">Browse</h1>
       <div style="display:flex;align-items:center;gap:6px">
-        <button type="button" id="backToSidebotBtn" class="hidden" style="height:34px;min-height:0;padding:0 11px;border-radius:999px;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.42);color:#7dd3fc;font-size:12px;font-weight:700;cursor:pointer;display:none;align-items:center;gap:6px"><img src="/sidebot-icon.png" alt="" style="width:16px;height:16px;border-radius:4px;object-fit:cover"><span>SideBot</span></button>
-        <button type="button" id="toggleBrowseOptsBtn" title="Options" style="height:34px;min-height:0;width:34px;padding:0;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg style="width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.03 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-        <button class="as-neon-btn" id="appstoreBtn" data-appstore-link style="padding:6px 12px;font-size:12px"><img src="/appstore-icon.png?v=1" alt="" style="width:18px;height:18px;border-radius:5px;object-fit:cover;display:block"> App Store</button>
+        <button type="button" id="backToSidebotBtn" class="hidden" style="height:32px;min-height:0;padding:0 10px;border-radius:999px;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.42);color:#7dd3fc;font-size:12px;font-weight:700;cursor:pointer;display:none;align-items:center;gap:5px"><img src="/sidebot-icon.png" alt="" style="width:15px;height:15px;border-radius:4px;object-fit:cover"><span>SideBot</span></button>
+        <button type="button" id="toggleBrowseOptsBtn" title="Options" style="height:32px;min-height:0;width:32px;padding:0;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#cbd5e1;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.03 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <button class="as-neon-btn" id="appstoreBtn" data-appstore-link style="padding:5px 11px;font-size:12px"><img src="/appstore-icon.png?v=1" alt="" style="width:17px;height:17px;border-radius:5px;object-fit:cover;display:block"> App Store</button>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:6px;padding:4px 5px 4px 12px;border-radius:15px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);margin-bottom:8px">
+    <div style="display:flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin-bottom:8px">
       <svg style="width:16px;height:16px;stroke:#94a3b8;fill:none;stroke-width:2;flex-shrink:0" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input type="text" id="q" data-i18n-ph="searchPh" placeholder="Search apps…" autocomplete="off" style="flex:1;min-width:0;margin:0;height:34px;min-height:0;border:0;background:transparent;color:#fff;padding:0 4px;font-size:14px;outline:none">
-      <button type="button" id="searchBtn" style="height:30px;min-height:0;padding:0 10px;border-radius:10px;background:rgba(56,189,248,.22);border:1px solid rgba(56,189,248,.4);color:#7dd3fc;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0" data-i18n="search">Search</button>
-      <button type="button" id="importBtn" title="+ IPA" style="height:30px;min-height:0;padding:0 9px;border-radius:10px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0">+ IPA</button>
-      <button type="button" id="toggleUrlBarBtn" title="URL" style="height:30px;min-height:0;width:30px;padding:0;border-radius:10px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center"><svg style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+      <input type="text" id="q" data-i18n-ph="searchPh" placeholder="Search apps…" autocomplete="off" style="flex:1;min-width:0;margin:0;height:32px;min-height:0;border:0;background:transparent;color:#fff;padding:0 4px;font-size:14px;outline:none">
+      <button type="button" id="searchBtn" class="hidden"></button>
+      <button type="button" id="importBtn" title="+ IPA" style="height:28px;min-height:0;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0">+ IPA</button>
+      <button type="button" id="toggleUrlBarBtn" title="URL" style="height:28px;min-height:0;padding:0 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;display:flex;align-items:center;gap:4px"><svg style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>URL</span></button>
     </div>
     <div id="ipaUrlWrap" style="display:none;gap:8px;margin-bottom:8px;align-items:center">
-      <input type="url" id="ipaUrlInput" data-i18n-ph="ipaUrlPh" placeholder="https://.../app.ipa" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;margin:0;height:38px;min-height:0;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;padding:0 12px;font-size:13px">
-      <button type="button" id="ipaUrlBtn" data-i18n="installBtn" style="height:38px;min-height:0;flex-shrink:0;margin:0;padding:0 14px;border-radius:12px;background:rgba(56,189,248,.22);border:1px solid rgba(56,189,248,.45);color:#7dd3fc;font-size:13px;font-weight:700;cursor:pointer">Install</button>
+      <input type="url" id="ipaUrlInput" data-i18n-ph="ipaUrlPh" placeholder="https://.../app.ipa" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;margin:0;height:36px;min-height:0;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);color:#fff;padding:0 12px;font-size:13px">
+      <button type="button" id="ipaUrlBtn" data-i18n="installBtn" style="height:36px;min-height:0;flex-shrink:0;margin:0;padding:0 14px;border-radius:12px;background:#2563eb;border:0;color:#fff;font-size:13px;font-weight:700;cursor:pointer">Install</button>
     </div>
     <div id="browseOptsWrap" style="display:none;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);margin-bottom:8px">
-      <div style="position:relative">
-        <button class="btn ghost" id="installDestBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:8px 10px;margin:0;font-size:12px;min-height:0;border-radius:10px">
-          <span><span style="opacity:.7;font-size:12px;margin-right:6px" data-i18n="installToLbl">Встановити куди:</span><b id="installDestLabel">📱 SideBot</b></span>
-          <span style="opacity:.7">▾</span>
-        </button>
-        <div id="installDestMenu" class="hidden" style="margin-top:6px;background:rgba(20,20,26,.98);border:1px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.45)"></div>
-      </div>
-      <label id="importOtaLabel" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.22);cursor:pointer;user-select:none">
+      <label id="importOtaLabel" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px;border-radius:10px;background:rgba(56,189,248,.07);border:1px solid rgba(56,189,248,.22);cursor:pointer;user-select:none">
         <span data-i18n="otaManifestLbl" style="font-size:12px;font-weight:600;color:#fff">OTA встановлення (manifest)</span>
         <input type="checkbox" id="importOtaChk" style="width:18px;height:18px;accent-color:#00e5ff;margin:0;flex-shrink:0">
       </label>
     </div>
-    <div id="catChipsRow" style="display:flex;gap:7px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none"></div>
-    <div id="repoChipsRow" style="display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none"></div>
+    <div style="padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);margin-bottom:8px">
+      <div style="font-size:10px;font-weight:700;letter-spacing:.4px;color:#94a3b8;margin-bottom:5px" data-i18n="catLbl">Категорія</div>
+      <div id="catChipsRow" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px;align-items:stretch">
+      <div style="min-width:0;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.4px;color:#94a3b8;margin-bottom:5px" data-i18n="repoLbl">Репозиторій</div>
+        <div id="repoChipsRow" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none"></div>
+      </div>
+      <div style="position:relative;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;justify-content:space-between">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.4px;color:#94a3b8;margin-bottom:5px;white-space:nowrap" data-i18n="installToLbl">Куди</div>
+        <button id="installDestBtn" type="button" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#fff;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">
+          <b id="installDestLabel">SideBot</b><span style="opacity:.7">▾</span>
+        </button>
+        <div id="installDestMenu" class="hidden" style="position:absolute;right:0;top:100%;z-index:50;min-width:170px;margin-top:6px;background:rgba(16,22,36,.98);border:1px solid rgba(255,255,255,.14);border-radius:12px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.55)"></div>
+      </div>
+    </div>
     <input type="file" id="ipaFile" accept=".ipa" class="hidden">
     <div id="uploadBox" class="hidden" style="margin-bottom:10px">
       <div id="uploadLabel" style="font-size:13px;color:#DDD;line-height:1.4"></div>
@@ -3306,7 +3314,7 @@ function renderRepoFilter(){
   row.innerHTML = opts.map(function(name){
     var act = (name === cur);
     var t = name ? name : allLbl;
-    return '<button type="button" data-rf="'+esc(name)+'" style="white-space:nowrap;flex-shrink:0;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid '+(act?'rgba(56,189,248,.6)':'rgba(255,255,255,.12)')+';background:'+(act?'rgba(56,189,248,.22)':'rgba(255,255,255,.05)')+';color:'+(act?'#7dd3fc':'#cbd5e1')+'">'+esc(t)+'</button>';
+    return '<button type="button" data-rf="'+esc(name)+'" style="white-space:nowrap;flex-shrink:0;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid '+(act?'#3b82f6':'rgba(255,255,255,.11)')+';background:'+(act?'#2563eb':'rgba(255,255,255,.05)')+';color:'+(act?'#fff':'#cbd5e1')+'">'+esc(t)+'</button>';
   }).join('');
   Array.prototype.forEach.call(row.querySelectorAll('[data-rf]'), function(b){
     b.addEventListener('click', function(){
@@ -3331,7 +3339,7 @@ function renderBrowse(){
     var cur = S.browseCat || '';
     crow.innerHTML = BROWSE_CATS.map(function(id){
       var act = (id === cur);
-      return '<button type="button" data-srcg="'+esc(id)+'" style="white-space:nowrap;flex-shrink:0;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid '+(act?'rgba(56,189,248,.65)':'rgba(255,255,255,.12)')+';background:'+(act?'linear-gradient(135deg,rgba(14,165,233,.35),rgba(59,130,246,.28))':'rgba(255,255,255,.05)')+';color:'+(act?'#fff':'#cbd5e1')+'">'+esc(catLabel(id))+'</button>';
+      return '<button type="button" data-srcg="'+esc(id)+'" style="white-space:nowrap;flex-shrink:0;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid '+(act?'#3b82f6':'rgba(255,255,255,.11)')+';background:'+(act?'#2563eb':'rgba(255,255,255,.05)')+';color:'+(act?'#fff':'#cbd5e1')+'">'+esc(catLabel(id))+'</button>';
     }).join('');
     Array.prototype.forEach.call(crow.querySelectorAll('[data-srcg]'), function(b){
       b.addEventListener('click', function(){
