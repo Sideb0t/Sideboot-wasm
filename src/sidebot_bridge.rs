@@ -817,13 +817,32 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").trim().to_string();
             if !b.is_empty() {
                 let mut st = state::settings();
-                let dis: Vec<Json> = st["disabled_apps"].as_array().cloned().unwrap_or_default()
-                    .into_iter().filter(|x| x.as_str() != Some(&b)).collect();
+                let mut dis: Vec<String> = st["disabled_apps"].as_array().cloned().unwrap_or_default()
+                    .into_iter().filter_map(|x| x.as_str().map(|s| s.to_string()))
+                    .filter(|x| x != &b).collect();
+                let installed = crate::install::installed();
+                let active_others: Vec<_> = installed.iter()
+                    .filter(|i| i.bundle_id != b && i.original_id != b && !dis.iter().any(|d| d == &i.bundle_id || d == &i.original_id))
+                    .cloned().collect();
                 st["disabled_apps"] = json!(dis);
                 let _ = state::save_settings(&st);
                 let ap2 = app.clone();
                 let b2 = b.clone();
                 crate::rt::spawn(async move {
+                    if active_others.len() >= 2 {
+                        if let Ok(sess) = ap2.device().await {
+                            let victim = &active_others[0].bundle_id;
+                            if crate::device::services::uninstall(&sess, victim).await.is_ok() {
+                                let mut s2 = state::settings();
+                                let mut d2 = s2["disabled_apps"].as_array().cloned().unwrap_or_default();
+                                if !d2.iter().any(|x| x.as_str() == Some(victim)) {
+                                    d2.push(json!(victim));
+                                }
+                                s2["disabled_apps"] = json!(d2);
+                                let _ = state::save_settings(&s2);
+                            }
+                        }
+                    }
                     let _ = ap2.refresh_app(&b2).await;
                 });
             }

@@ -156,7 +156,8 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             | "/miniapp-api/2fa" | "/miniapp-api/2fa-choice" | "/miniapp-api/revoke"
             | "/miniapp-pairing-export" | "/miniapp-pairing" | "/miniapp-pairing-push" | "/miniapp-upload" | "/miniapp-botlog"
             | "/pair-pc" | "/pair-mac.command" | "/pair-win.bat" | "/icon"
-    ) || route_no_q.starts_with("/appstore-api/") || route_no_q.starts_with("/appicon/");
+    ) || route_no_q.starts_with("/appstore-api/") || route_no_q.starts_with("/appicon/")
+      || route_no_q.starts_with("/app-clip/") || route_no_q.starts_with("/launch/") || route_no_q.starts_with("/launch-api/");
     let rest = path.strip_prefix('/').unwrap_or(path);
     let (key, route) = if is_root_sidebot {
         ("", path)
@@ -280,6 +281,157 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
                 Some(bytes) => respond_cached(&mut stream, "200 OK", crate::icons::kind(&bytes), &bytes, "private, max-age=604800").await,
                 None => respond(&mut stream, "404 Not Found", "text/plain", b"").await,
             }
+        }
+        ("GET", r) if r.starts_with("/app-clip/") && r.ends_with(".mobileconfig") => {
+            let b_raw = percent_decode(r.trim_start_matches("/app-clip/").trim_end_matches(".mobileconfig"));
+            let jit = query.split('&').any(|p| p == "jit=1");
+            let installed = crate::install::installed();
+            let inst = installed.iter().find(|i| i.bundle_id == b_raw || i.original_id == b_raw);
+            let lbl = inst.map(|i| i.name.as_str()).filter(|s| !s.is_empty()).unwrap_or(&b_raw);
+            let port = PORT.get().copied().unwrap_or(0);
+            let url = format!(
+                "http://127.0.0.1:{port}/launch/{}{}",
+                percent_encode(&b_raw),
+                if jit { "?jit=1" } else { "" }
+            );
+            let mut ic_bytes: Option<Vec<u8>> = None;
+            if let Some(i) = inst {
+                for cand in [i.icon_url.as_str(), &format!("ipa:{}", i.ipa_path)] {
+                    if !cand.is_empty() {
+                        if let Ok(b) = crate::icons::get(&crate::store::client(), cand, crate::icons::ICON).await {
+                            ic_bytes = Some(b);
+                            break;
+                        }
+                    }
+                }
+            }
+            let ic = ic_bytes.unwrap_or_else(|| ICON_PNG.to_vec());
+            let clean_id: String = b_raw.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' }).collect();
+            let mut wc = plist::Dictionary::new();
+            wc.insert("FullScreen".into(), plist::Value::Boolean(true));
+            wc.insert("IgnoreManifestScope".into(), plist::Value::Boolean(true));
+            wc.insert("IsRemovable".into(), plist::Value::Boolean(true));
+            wc.insert("Label".into(), plist::Value::String(lbl.chars().take(40).collect()));
+            wc.insert("PayloadDescription".into(), plist::Value::String(lbl.to_string()));
+            wc.insert("PayloadDisplayName".into(), plist::Value::String(lbl.to_string()));
+            wc.insert("PayloadIdentifier".into(), plist::Value::String(format!("com.sidebot.appclip.{clean_id}")));
+            wc.insert("PayloadType".into(), plist::Value::String("com.apple.webClip.managed".into()));
+            wc.insert("PayloadUUID".into(), plist::Value::String(uuid::Uuid::new_v4().to_string().to_uppercase()));
+            wc.insert("PayloadVersion".into(), plist::Value::Integer(1.into()));
+            wc.insert("Precomposed".into(), plist::Value::Boolean(true));
+            wc.insert("URL".into(), plist::Value::String(url));
+            wc.insert("Icon".into(), plist::Value::Data(ic));
+            let mut prof = plist::Dictionary::new();
+            prof.insert("PayloadContent".into(), plist::Value::Array(vec![plist::Value::Dictionary(wc)]));
+            prof.insert("PayloadDisplayName".into(), plist::Value::String(lbl.to_string()));
+            prof.insert("PayloadIdentifier".into(), plist::Value::String(format!("com.sidebot.appclip.prof.{clean_id}")));
+            prof.insert("PayloadRemovalDisallowed".into(), plist::Value::Boolean(false));
+            prof.insert("PayloadType".into(), plist::Value::String("Configuration".into()));
+            prof.insert("PayloadUUID".into(), plist::Value::String(uuid::Uuid::new_v4().to_string().to_uppercase()));
+            prof.insert("PayloadVersion".into(), plist::Value::Integer(1.into()));
+            let mut out = Vec::new();
+            let _ = plist::to_writer_xml(&mut out, &plist::Value::Dictionary(prof));
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/x-apple-aspen-config\r\nContent-Disposition: attachment; filename=\"{clean_id}.mobileconfig\"\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                out.len()
+            );
+            stream.write_all(head.as_bytes()).await?;
+            stream.write_all(&out).await
+        }
+        ("GET", r) if r.starts_with("/launch-api/") => {
+            let b_raw = percent_decode(r.trim_start_matches("/launch-api/"));
+            let job_id = query.split('&').find_map(|p| p.strip_prefix("job=")).map(percent_decode).unwrap_or_default();
+            let want_jit = query.split('&').any(|p| p == "jit=1");
+            let reply = if !job_id.is_empty() {
+                let map = LAUNCH_JOBS.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(j) = map.get(&job_id) {
+                    json!({ "ok": true, "status": j.status, "pct": j.pct, "text": j.text, "scheme": j.scheme })
+                } else {
+                    json!({ "ok": true, "status": "failed", "pct": 0, "text": "not found", "scheme": "" })
+                }
+            } else {
+                let installed = crate::install::installed();
+                let inst = installed.iter().find(|i| i.bundle_id == b_raw || i.original_id == b_raw).cloned();
+                match inst {
+                    None => json!({ "ok": false, "text": "App not found" }),
+                    Some(inst) => {
+                        let dis: Vec<String> = crate::state::settings()["disabled_apps"].as_array().cloned().unwrap_or_default()
+                            .into_iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect();
+                        let is_disabled = dis.iter().any(|x| x == &inst.bundle_id || x == &inst.original_id);
+                        if !is_disabled && !want_jit {
+                            let sch = resolve_url_scheme(&inst.ipa_path);
+                            json!({ "ok": true, "status": "done", "pct": 100, "text": "Ready!", "scheme": if sch.is_empty() { "".into() } else { format!("{sch}://") } })
+                        } else {
+                            let jid = format!("{}", LAUNCH_SEQ.fetch_add(1, Ordering::Relaxed));
+                            {
+                                let mut map = LAUNCH_JOBS.lock().unwrap_or_else(|e| e.into_inner());
+                                map.insert(jid.clone(), LaunchJob { status: "running".into(), pct: 12, text: format!("⏳ {}...", inst.name), scheme: String::new() });
+                            }
+                            let app2 = app.clone();
+                            let jid2 = jid.clone();
+                            rt::spawn(async move {
+                                launch_worker(app2, inst, is_disabled, want_jit, jid2).await;
+                            });
+                            json!({ "ok": true, "status": "started", "job": jid })
+                        }
+                    }
+                }
+            };
+            respond(&mut stream, "200 OK", "application/json; charset=utf-8", reply.to_string().as_bytes()).await
+        }
+        ("GET", r) if r.starts_with("/launch/") => {
+            let b_raw = percent_decode(r.trim_start_matches("/launch/"));
+            let jit = query.split('&').any(|p| p == "jit=1");
+            let installed = crate::install::installed();
+            let inst = installed.iter().find(|i| i.bundle_id == b_raw || i.original_id == b_raw);
+            let title = inst.map(|i| i.name.as_str()).filter(|s| !s.is_empty()).unwrap_or(&b_raw);
+            let title_esc = html_escape(title);
+            let ic_url = format!("/appicon/{}.png", percent_encode(&b_raw));
+            let b_json = serde_json::to_string(&b_raw).unwrap_or_else(|_| "\"\"".into());
+            let jq = if jit { "\"?jit=1\"" } else { "\"\"" };
+            let page = format!(r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{title_esc}</title>
+<style>
+*{{box-sizing:border-box}}body{{margin:0;min-height:100vh;background:#050811;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}}
+.card{{width:100%;max-width:340px;background:rgba(14,21,38,.92);border:1px solid rgba(56,189,248,.45);border-radius:28px;padding:28px 22px;text-align:center;box-shadow:0 0 38px rgba(14,165,233,.25)}}
+.ic{{width:84px;height:84px;border-radius:22px;object-fit:cover;box-shadow:0 8px 28px rgba(0,229,255,.35);margin-bottom:14px;border:1px solid rgba(56,189,248,.5)}}
+.nm{{font-size:20px;font-weight:700;margin-bottom:6px}}
+.st{{font-size:13px;color:#94a3b8;min-height:20px;margin-bottom:16px}}
+.bar{{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(56,189,248,.25)}}
+.fill{{height:100%;width:12%;background:linear-gradient(90deg,#0ea5e9,#22d3ee,#38bdf8);border-radius:999px;transition:width .35s ease;box-shadow:0 0 14px #22d3ee}}
+.btn{{display:none;margin-top:18px;padding:12px 18px;border-radius:14px;background:linear-gradient(135deg,#0284c7,#06b6d4);color:#fff;text-decoration:none;font-weight:700;font-size:14px}}
+</style></head><body>
+<div class="card">
+<img class="ic" src="{ic_url}" onerror="this.src='/sidebot-icon.png'">
+<div class="nm">{title_esc}</div>
+<div class="st" id="st">SideBot Switch...</div>
+<div class="bar"><div class="fill" id="fl"></div></div>
+<a class="btn" id="ob" href="#">Open {title_esc}</a>
+</div>
+<script>
+var b={b_json};
+var jq={jq};
+var st=document.getElementById('st'),fl=document.getElementById('fl'),ob=document.getElementById('ob');
+function finish(r){{
+  fl.style.width='100%';
+  st.textContent=r.text||'Ready!';
+  if(r.scheme){{ ob.href=r.scheme; ob.style.display='block'; setTimeout(function(){{ location.href=r.scheme; }},250); }}
+}}
+fetch('/launch-api/'+encodeURIComponent(b)+jq).then(function(r){{return r.json();}}).then(function(r){{
+  if(r.status==='done'){{ finish(r); return; }}
+  if(r.status==='started'&&r.job){{
+    var tm=setInterval(function(){{
+      fetch('/launch-api/'+encodeURIComponent(b)+'?job='+encodeURIComponent(r.job)).then(function(x){{return x.json();}}).then(function(j){{
+        if(j.pct) fl.style.width=j.pct+'%';
+        if(j.text) st.textContent=j.text;
+        if(j.status==='done'){{ clearInterval(tm); finish(j); }}
+        else if(j.status==='failed'){{ clearInterval(tm); st.style.color='#f87171'; }}
+      }});
+    }},700);
+  }} else {{ st.textContent=r.text||'Error'; st.style.color='#f87171'; }}
+}});
+</script></body></html>"#);
+            respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes()).await
         }
         ("GET", "/") | ("GET", "/sidebot.html") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()).await,
         ("GET", "/appstore.html") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", APPSTORE_PAGE.as_bytes()).await,
@@ -958,4 +1110,141 @@ async fn miniapp_upload(app: &App, stream: &mut TcpStream, first: &[u8], length:
         "jid": "1",
         "text": "⏳ Installing IPA..."
     })
+}
+
+struct LaunchJob {
+    status: String,
+    pct: u32,
+    text: String,
+    scheme: String,
+}
+
+static LAUNCH_SEQ: AtomicU64 = AtomicU64::new(1);
+static LAUNCH_JOBS: std::sync::LazyLock<Mutex<HashMap<String, LaunchJob>>> =
+    std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn set_launch_job(jid: &str, status: &str, pct: u32, text: &str, scheme: &str) {
+    let mut map = LAUNCH_JOBS.lock().unwrap_or_else(|e| e.into_inner());
+    map.insert(
+        jid.to_string(),
+        LaunchJob {
+            status: status.to_string(),
+            pct,
+            text: text.to_string(),
+            scheme: scheme.to_string(),
+        },
+    );
+}
+
+fn percent_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.as_bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(*b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+fn resolve_url_scheme(ipa_path: &str) -> String {
+    if ipa_path.is_empty() {
+        return String::new();
+    }
+    let Ok(f) = std::fs::File::open(ipa_path) else {
+        return String::new();
+    };
+    let Ok(mut z) = zip::ZipArchive::new(f) else {
+        return String::new();
+    };
+    for i in 0..z.len() {
+        let Ok(mut entry) = z.by_index(i) else { continue };
+        let name = entry.name().to_string();
+        if name.starts_with("Payload/") && name.ends_with(".app/Info.plist") && name.matches('/').count() == 2 {
+            let mut buf = Vec::new();
+            if std::io::Read::read_to_end(&mut entry, &mut buf).is_ok() {
+                if let Ok(plist::Value::Dictionary(dict)) = plist::from_bytes(&buf) {
+                    if let Some(plist::Value::Array(types)) = dict.get("CFBundleURLTypes") {
+                        for t in types {
+                            if let plist::Value::Dictionary(td) = t {
+                                if let Some(plist::Value::Array(schemes)) = td.get("CFBundleURLSchemes") {
+                                    for s in schemes {
+                                        if let Some(ss) = s.as_string() {
+                                            if !ss.trim().is_empty() {
+                                                return ss.trim().to_string();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            break;
+        }
+    }
+    String::new()
+}
+
+async fn launch_worker(app: App, inst: crate::install::Installed, is_disabled: bool, want_jit: bool, jid: String) {
+    if is_disabled {
+        let mut st = crate::state::settings();
+        let dis: Vec<String> = st["disabled_apps"].as_array().cloned().unwrap_or_default()
+            .into_iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect();
+        let installed = crate::install::installed();
+        let active_others: Vec<_> = installed.iter()
+            .filter(|x| x.bundle_id != inst.bundle_id && x.original_id != inst.original_id && !dis.iter().any(|d| d == &x.bundle_id || d == &x.original_id))
+            .cloned().collect();
+        if active_others.len() >= 2 {
+            let victim = &active_others[0];
+            set_launch_job(&jid, "running", 30, &format!("⏸ Swapping out {}...", victim.name), "");
+            match app.device().await {
+                Ok(sess) => {
+                    if let Err(e) = crate::device::services::uninstall(&sess, &victim.bundle_id).await {
+                        set_launch_job(&jid, "failed", 30, &format!("❌ {e}"), "");
+                        return;
+                    }
+                    let mut d2 = st["disabled_apps"].as_array().cloned().unwrap_or_default();
+                    if !d2.iter().any(|x| x.as_str() == Some(&victim.bundle_id)) {
+                        d2.push(json!(victim.bundle_id));
+                    }
+                    st["disabled_apps"] = json!(d2);
+                    let _ = crate::state::save_settings(&st);
+                }
+                Err(e) => {
+                    set_launch_job(&jid, "failed", 30, &format!("❌ {e}"), "");
+                    return;
+                }
+            }
+        }
+        set_launch_job(&jid, "running", 60, &format!("⚡ Installing {}...", inst.name), "");
+        if let Err(e) = app.refresh_app(&inst.bundle_id).await {
+            set_launch_job(&jid, "failed", 60, &format!("❌ {e}"), "");
+            return;
+        }
+        let mut st2 = crate::state::settings();
+        let dis2: Vec<Json> = st2["disabled_apps"].as_array().cloned().unwrap_or_default()
+            .into_iter().filter(|x| x.as_str() != Some(&inst.bundle_id) && x.as_str() != Some(&inst.original_id)).collect();
+        st2["disabled_apps"] = json!(dis2);
+        let _ = crate::state::save_settings(&st2);
+    }
+    if want_jit {
+        set_launch_job(&jid, "running", 90, &format!("⚡ Enabling JIT for {}...", inst.name), "");
+        if let Err(e) = app.enable_jit(&inst.bundle_id).await {
+            set_launch_job(&jid, "failed", 90, &format!("❌ JIT: {e}"), "");
+            return;
+        }
+    }
+    let sch = resolve_url_scheme(&inst.ipa_path);
+    let scheme = if sch.is_empty() { String::new() } else { format!("{sch}://") };
+    set_launch_job(&jid, "done", 100, &format!("✅ {} ready!", inst.name), &scheme);
 }
