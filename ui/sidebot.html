@@ -116,10 +116,15 @@
     border:1px solid rgba(255,255,255,.14);
     box-shadow:0 12px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1);
   }
-  html[data-tabstyle="appstore"] .tabbar .tab-pill{ display:none !important; }
-  html[data-tabstyle="appstore"] .tabbar button{ color:#8e8e93; }
-  html[data-tabstyle="appstore"] .tabbar button.active{ color:#3b82f6; }
-  html[data-tabstyle="appstore"] .tabbar button.active .ic{ filter:drop-shadow(0 0 8px rgba(59,130,246,.55)); }
+  html[data-tabstyle="appstore"] .tabbar .tab-pill{
+    display:block !important;
+    background:rgba(59,130,246,.2);
+    border:1px solid rgba(96,165,250,.45);
+    box-shadow:0 0 18px rgba(59,130,246,.28), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  html[data-tabstyle="appstore"] .tabbar button{ color:#94a3b8; }
+  html[data-tabstyle="appstore"] .tabbar button.active{ color:#fff; }
+  html[data-tabstyle="appstore"] .tabbar button.active .ic{ color:#60a5fa; filter:drop-shadow(0 0 8px rgba(59,130,246,.6)); }
   *{ box-sizing:border-box; }
   html,body{ position:fixed; inset:0; width:100%; height:100%; margin:0; padding:0; overflow:hidden; overscroll-behavior:none; touch-action:pan-y; -webkit-text-size-adjust:none; text-size-adjust:none; }
   body{
@@ -452,7 +457,7 @@
     </div>
     <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:10px;align-items:stretch">
       <div style="min-width:0;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)">
-        <div style="font-size:10px;font-weight:700;letter-spacing:.4px;color:#94a3b8;margin-bottom:5px" data-i18n="repoLbl">Репозиторій</div>
+        <div style="font-size:10px;font-weight:700;letter-spacing:.4px;color:#94a3b8;margin-bottom:5px" data-i18n="sources">Репозиторій</div>
         <div id="repoChipsRow" style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none"></div>
       </div>
       <div style="position:relative;padding:8px 10px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;justify-content:space-between">
@@ -3237,12 +3242,13 @@ if(el('repoFilterBtn')){
 }
 (function(){
   var _classicTabs = null;
+  var _storeModeView = 'browse';
   var _storeTabs = {
     news: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', lbl: function(){ return _l4('Головна','Главная','Start','Home'); } },
     sources: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8"/><path d="M8.5 12.5L12 16l3.5-3.5"/><circle cx="19.5" cy="4.5" r="2.5" fill="#3b82f6" stroke="none"/></svg>', lbl: function(){ return _l4('Оновлення','Обновления','Updates','Updates'); } },
-    browse: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>', lbl: function(){ return _l4('Огляд','Обзор','Entdecken','Browse'); } },
-    apps: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M7 5h10"/><path d="M9 2h6"/></svg>', lbl: function(){ return _l4('Додатки','Программы','Bibliothek','Library'); } },
-    settings: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>', lbl: function(){ return _l4('Налашт.','Настройки','Einst.','Settings'); } }
+    browse: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', lbl: function(){ return _l4('Огляд','Обзор','Entdecken','Browse'); } },
+    apps: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L19 12L12 21L5 12Z"/></svg>', lbl: function(){ return _l4('Репо','Репо','Repos','Repos'); } },
+    settings: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>', lbl: function(){ return _l4('Пошук','Поиск','Suche','Search'); } }
   };
   function saveClassicTabs(){
     if(_classicTabs) return;
@@ -3253,6 +3259,48 @@ if(el('repoFilterBtn')){
       var sp = b.querySelector('span:last-child');
       _classicTabs[t] = { ic: ic ? ic.innerHTML : '', lbl: sp ? sp.textContent : '', i18n: sp ? sp.getAttribute('data-i18n') : '' };
     });
+  }
+  function setActiveBarBtn(tabKey){
+    Array.prototype.forEach.call(document.querySelectorAll('.tabbar button[data-tab]'), function(b){
+      b.classList.toggle('active', b.getAttribute('data-tab') === tabKey);
+    });
+    if(typeof window.moveTabPill === 'function') window.moveTabPill(tabKey);
+  }
+  function handleStoreTab(t){
+    _storeModeView = t;
+    if(typeof showTab === 'function' && currentTab !== 'browse') showTab('browse');
+    setActiveBarBtn(t);
+    var box = el('searchResults');
+    if(t === 'news'){
+      if(el('q')) el('q').value = '';
+      S.browseCat = ''; S.browseRepo = '';
+      renderBrowse();
+      browseLoaded = false;
+      loadBrowseList(0);
+      window.scrollTo({top:0,behavior:'smooth'});
+    } else if(t === 'sources'){
+      if(box && S.recent_updates && S.recent_updates.length){
+        var _hero = S.recent_updates[0], _rest = S.recent_updates.slice(1);
+        var _h = heroCard(_hero, _l4('ОНОВЛЕНО · ','ОБНОВЛЕНО · ','AKTUALISIERT · ','UPDATED · ') + (_hero.date || _hero.source || ''));
+        if(_rest.length){
+          _h += '<div style="margin:8px 2px 8px;font-size:19px;font-weight:800;color:#fff">'+esc(_l4('Свіжі оновлення','Свежие обновления','Aktuelle Updates','Recent Updates'))+'</div>'
+            + '<div style="border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden">'+_rest.map(appRow).join('')+'</div>';
+        }
+        box.innerHTML = _h;
+        bindRowBtns(box);
+      }
+      window.scrollTo({top:0,behavior:'smooth'});
+    } else if(t === 'browse'){
+      browseLoaded = false;
+      loadBrowseList(0);
+      window.scrollTo({top:0,behavior:'smooth'});
+    } else if(t === 'apps'){
+      var rc = el('repoChipsRow');
+      if(rc) rc.scrollIntoView({behavior:'smooth', block:'center'});
+    } else if(t === 'settings'){
+      var qi = el('q');
+      if(qi){ qi.scrollIntoView({behavior:'smooth', block:'center'}); qi.focus(); }
+    }
   }
   window.applyTabStyle = function(st){
     saveClassicTabs();
@@ -3284,25 +3332,33 @@ if(el('repoFilterBtn')){
       el('sbTabStyleAppStore').style.borderColor = (v === 'appstore') ? 'rgba(56,189,248,.65)' : 'rgba(255,255,255,.14)';
       el('sbTabStyleAppStore').style.color = (v === 'appstore') ? '#7dd3fc' : '#cbd5e1';
     }
+    setActiveBarBtn(v === 'appstore' ? 'browse' : (typeof currentTab === 'string' ? currentTab : 'browse'));
   };
   try{ window.applyTabStyle(localStorage.getItem('sb_tab_style') || 'classic'); }catch(e){ window.applyTabStyle('classic'); }
   if(el('sbTabStyleClassic')) el('sbTabStyleClassic').addEventListener('click', function(){ window.applyTabStyle('classic'); });
   if(el('sbTabStyleAppStore')) el('sbTabStyleAppStore').addEventListener('click', function(){ window.applyTabStyle('appstore'); });
-  if(el('backToSidebotBtn')) el('backToSidebotBtn').addEventListener('click', function(){ window.applyTabStyle('classic'); });
-  var _brBtn = document.querySelector('.tabbar button[data-tab="browse"]');
+  if(el('backToSidebotBtn')) el('backToSidebotBtn').addEventListener('click', function(){ window.applyTabStyle('classic'); if(typeof showTab==='function') showTab('browse'); });
   var _lastBrTap = 0;
-  if(_brBtn){
-    _brBtn.addEventListener('click', function(){
-      var now = Date.now();
-      if(now - _lastBrTap < 400){
-        _lastBrTap = 0;
-        var cur = document.documentElement.getAttribute('data-tabstyle') || 'classic';
-        window.applyTabStyle(cur === 'appstore' ? 'classic' : 'appstore');
-      } else {
+  Array.prototype.forEach.call(document.querySelectorAll('.tabbar button[data-tab]'), function(b){
+    b.addEventListener('click', function(ev){
+      var t = b.getAttribute('data-tab');
+      var curStyle = document.documentElement.getAttribute('data-tabstyle') || 'classic';
+      if(t === 'browse'){
+        var now = Date.now();
+        if(now - _lastBrTap < 400){
+          _lastBrTap = 0;
+          window.applyTabStyle(curStyle === 'appstore' ? 'classic' : 'appstore');
+          ev.stopImmediatePropagation();
+          return;
+        }
         _lastBrTap = now;
       }
-    });
-  }
+      if(curStyle === 'appstore'){
+        ev.stopImmediatePropagation();
+        handleStoreTab(t);
+      }
+    }, true);
+  });
 })();
 function renderRepoFilter(){
   var row = el('repoChipsRow');
