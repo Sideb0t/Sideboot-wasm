@@ -507,6 +507,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                             _ => if d > 0 { format!("{d} дн {h} год {m} хв {s} сек") } else { format!("{h} год {m} хв {s} сек") },
                         }
                     };
+                    let installed = crate::install::installed();
                     let mut lines = vec![format!("Використано: {} з {} (залишилось {})", list.len(), max, left)];
                     let mut items = Vec::new();
                     for item in &list {
@@ -514,11 +515,14 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                         let bid = item["identifier"].as_str().or_else(|| item["id"].as_str()).unwrap_or("");
                         let exp_ts = item["expires"].as_u64().unwrap_or(0);
                         let exp_s = fmt_rem(exp_ts);
+                        let icon = installed.iter().find(|i| !bid.is_empty() && (bid == i.bundle_id || bid.starts_with(&format!("{}.", i.bundle_id)) || (!i.original_id.is_empty() && (bid == i.original_id || bid.starts_with(&format!("{}.", i.original_id))))))
+                            .map(|i| format!("/appicon/{}.png", crate::web::percent_encode(&i.bundle_id)))
+                            .unwrap_or_default();
                         let mut line = format!("• {t}");
                         if !bid.is_empty() { line.push_str(&format!(" ({bid})")); }
                         if !exp_s.is_empty() { line.push_str(&format!(" — {exp_s}")); }
                         lines.push(line);
-                        items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s, "exp_ts": exp_ts }));
+                        items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s, "exp_ts": exp_ts, "icon": icon }));
                     }
                     json!({ "ok": true, "text": lines.join("\n"), "items": items, "state": build_state(app) })
                 }
@@ -549,6 +553,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                         _ => if d > 0 { format!("{d} дн {h} год {m} хв {s} сек") } else { format!("{h} год {m} хв {s} сек") },
                     }
                 };
+                let installed = crate::install::installed();
                 let mut lines = vec![format!("Використано: {} з {} (залишилось {})", list.len(), max, left)];
                 let mut items = Vec::new();
                 for item in &list {
@@ -556,11 +561,14 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                     let bid = item["identifier"].as_str().or_else(|| item["id"].as_str()).unwrap_or("");
                     let exp_ts = item["expires"].as_u64().unwrap_or(0);
                     let exp_s = fmt_rem(exp_ts);
+                    let icon = installed.iter().find(|i| !bid.is_empty() && (bid == i.bundle_id || bid.starts_with(&format!("{}.", i.bundle_id)) || (!i.original_id.is_empty() && (bid == i.original_id || bid.starts_with(&format!("{}.", i.original_id))))))
+                        .map(|i| format!("/appicon/{}.png", crate::web::percent_encode(&i.bundle_id)))
+                        .unwrap_or_default();
                     let mut line = format!("• {t}");
                     if !bid.is_empty() { line.push_str(&format!(" ({bid})")); }
                     if !exp_s.is_empty() { line.push_str(&format!(" — {exp_s}")); }
                     lines.push(line);
-                    items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s, "exp_ts": exp_ts }));
+                    items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s, "exp_ts": exp_ts, "icon": icon }));
                 }
                 json!({ "ok": true, "text": lines.join("\n"), "items": items, "state": build_state(app) })
             } else {

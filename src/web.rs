@@ -1169,7 +1169,7 @@ fn set_launch_job(jid: &str, status: &str, pct: u32, text: &str, scheme: &str) {
     );
 }
 
-fn percent_encode(s: &str) -> String {
+pub fn percent_encode(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.as_bytes() {
         match b {

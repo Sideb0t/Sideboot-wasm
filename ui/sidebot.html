@@ -2809,10 +2809,21 @@ function showDetail(cmd, text, items){
     row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:8px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10)';
     if(isAppIds){
       var ch = String(it.name || 'A').trim().charAt(0).toUpperCase() || 'A';
+      var avWrap = document.createElement('div');
+      avWrap.style.cssText = 'width:34px;height:34px;flex-shrink:0;position:relative';
       var av = document.createElement('div');
-      av.style.cssText = 'width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#38bdf8;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.25);flex-shrink:0';
+      av.style.cssText = 'width:34px;height:34px;border-radius:9px;display:'+(it.icon?'none':'flex')+';align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#38bdf8;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.25)';
       av.textContent = ch;
-      row.appendChild(av);
+      if(it.icon){
+        var im = document.createElement('img');
+        im.src = it.icon;
+        im.alt = '';
+        im.style.cssText = 'width:34px;height:34px;border-radius:9px;object-fit:cover;display:block;border:1px solid rgba(255,255,255,.12)';
+        im.onerror = function(){ this.style.display='none'; av.style.display='flex'; };
+        avWrap.appendChild(im);
+      }
+      avWrap.appendChild(av);
+      row.appendChild(avWrap);
     }
     var left = document.createElement('div');
     left.style.cssText = 'min-width:0;flex:1';
@@ -2918,6 +2929,27 @@ function showDetail(cmd, text, items){
       send({action:'appdata_backup', bundle: cmd.bundle});
     });
     acts.appendChild(bb);
+  }
+  if(window._expTicker){ clearInterval(window._expTicker); window._expTicker = null; }
+  if(isAppIds){
+    window._expTicker = setInterval(function(){
+      if(el('detail').classList.contains('hidden')){ clearInterval(window._expTicker); window._expTicker = null; return; }
+      var nowS = Math.floor(Date.now() / 1000);
+      box.querySelectorAll('[data-exp-ts]').forEach(function(bd){
+        var ts = Number(bd.getAttribute('data-exp-ts') || 0);
+        if(!ts) return;
+        var rem = Math.max(0, ts - nowS);
+        var d = Math.floor(rem / 86400), h = Math.floor((rem % 86400) / 3600), m = Math.floor((rem % 3600) / 60), s = rem % 60;
+        var txt = _l4(
+          (d>0 ? d+' дн ' : '') + h + ' год ' + m + ' хв ' + s + ' сек',
+          (d>0 ? d+' дн ' : '') + h + ' ч ' + m + ' мин ' + s + ' сек',
+          (d>0 ? d+'T ' : '') + h + 'Std ' + m + 'Min ' + s + 'Sek',
+          (d>0 ? d+'d ' : '') + h + 'h ' + m + 'm ' + s + 's'
+        );
+        var sp = bd.querySelector('.exp-txt');
+        if(sp) sp.textContent = txt;
+      });
+    }, 1000);
   }
   el('detail').classList.remove('hidden');
 }
