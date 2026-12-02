@@ -389,7 +389,7 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             let ic_url = format!("/appicon/{}.png", percent_encode(&b_raw));
             let b_json = serde_json::to_string(&b_raw).unwrap_or_else(|_| "\"\"".into());
             let jq = if jit { "\"?jit=1\"" } else { "\"\"" };
-            let page = format!(r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+            let page = format!(r##"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{title_esc}</title>
 <style>
 *{{box-sizing:border-box}}body{{margin:0;min-height:100vh;background:#050811;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}}
@@ -430,7 +430,7 @@ fetch('/launch-api/'+encodeURIComponent(b)+jq).then(function(r){{return r.json()
     }},700);
   }} else {{ st.textContent=r.text||'Error'; st.style.color='#f87171'; }}
 }});
-</script></body></html>"#);
+</script></body></html>"##);
             respond(&mut stream, "200 OK", "text/html; charset=utf-8", page.as_bytes()).await
         }
         ("GET", "/") | ("GET", "/sidebot.html") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", PAGE.as_bytes()).await,

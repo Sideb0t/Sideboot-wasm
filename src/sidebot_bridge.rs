@@ -817,7 +817,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             let b = req["bundle"].as_str().or_else(|| req["bundle_id"].as_str()).unwrap_or("").trim().to_string();
             if !b.is_empty() {
                 let mut st = state::settings();
-                let mut dis: Vec<String> = st["disabled_apps"].as_array().cloned().unwrap_or_default()
+                let dis: Vec<String> = st["disabled_apps"].as_array().cloned().unwrap_or_default()
                     .into_iter().filter_map(|x| x.as_str().map(|s| s.to_string()))
                     .filter(|x| x != &b).collect();
                 let installed = crate::install::installed();
