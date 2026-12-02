@@ -3159,7 +3159,7 @@ function renderApps(){
         + '<label style="flex:0 0 auto;height:42px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600;margin:0;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:var(--text);white-space:nowrap">'
         + '<input type="checkbox" class="jit-clip-cb" data-b="'+esc(a.b)+'"'+(function(){ try{ var m=JSON.parse(localStorage.getItem('sidebot_jit_clip')||'{}'); return m[a.b]?' checked':''; }catch(e){ return ''; } })()+' style="width:16px;height:16px;margin:0;accent-color:#0a84ff;cursor:pointer">'
         + '<span>⚡ JIT</span></label>'
-        + '<button type="button" class="jit-info-btn" style="flex:0 0 42px;width:42px;min-width:42px;max-width:42px;height:42px;padding:0;margin:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.38);color:#38bdf8">i</button>'
+        + '<button type="button" class="jit-info-btn" style="flex:0 0 auto;height:42px;padding:0 12px;margin:0;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:600;white-space:nowrap;background:rgba(56,189,248,.14);border:1px solid rgba(56,189,248,.38);color:#38bdf8">ⓘ Info</button>'
         + '</div>'
         + '<button data-cmd="delete" class="danger" style="grid-column:1/-1"><svg class="sb-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg><span>'+esc(T('deleteBtn'))+'</span></button>'
         + '</div></div>';
