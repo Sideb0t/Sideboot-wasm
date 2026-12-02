@@ -422,23 +422,9 @@
         <input type="url" id="ipaUrlInput" data-i18n-ph="ipaUrlPh" placeholder="https://.../app.ipa" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;margin:0;min-height:42px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;padding:0 12px">
         <button class="btn" id="ipaUrlBtn" type="button" data-i18n="installBtn" style="width:auto;min-height:42px;flex-shrink:0;margin:0;white-space:nowrap;padding:0 16px;border-radius:12px;cursor:pointer">Install</button>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-        <div style="position:relative">
-          <button class="btn ghost" id="srcGroupBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:9px 11px;margin:0;font-size:12px;border-radius:12px">
-            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b id="srcGroupLabel" data-i18n="catAll">🌐 Усі категорії</b></span>
-            <span style="opacity:.7;margin-left:4px">▾</span>
-          </button>
-          <div id="srcGroupMenu" class="hidden" style="position:absolute;left:0;right:0;z-index:40;margin-top:6px;background:rgba(20,20,26,.98);border:1px solid rgba(255,255,255,.14);border-radius:12px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.55);max-height:260px;overflow-y:auto"></div>
-        </div>
-        <div style="position:relative">
-          <button class="btn ghost" id="repoFilterBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:9px 11px;margin:0;font-size:12px;border-radius:12px">
-            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b id="repoFilterLabel">📦 Усі репо</b></span>
-            <span style="opacity:.7;margin-left:4px">▾</span>
-          </button>
-          <div id="repoFilterMenu" class="hidden" style="position:absolute;left:0;right:0;z-index:40;margin-top:6px;background:rgba(20,20,26,.98);border:1px solid rgba(255,255,255,.14);border-radius:12px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.55);max-height:260px;overflow-y:auto"></div>
-        </div>
-      </div>
-      <div style="margin-top:8px;position:relative">
+      <div id="catChipsRow" style="display:flex;gap:7px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none"></div>
+      <div id="repoChipsRow" style="display:flex;gap:7px;overflow-x:auto;padding:4px 0 4px;scrollbar-width:none"></div>
+      <div style="margin-top:6px;position:relative">
         <button class="btn ghost" id="installDestBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:9px 12px;margin:0;font-size:12px;border-radius:12px">
           <span><span style="opacity:.7;font-size:12px;margin-right:6px" data-i18n="installToLbl">Встановити куди:</span><b id="installDestLabel">📱 SideBot</b></span>
           <span style="opacity:.7">▾</span>
@@ -2632,10 +2618,34 @@ function startJobPoll(jid, label, kind){
   jobTimer = setInterval(pollOnce, 1000);
 }
 window._appCatalogMap = window._appCatalogMap || {};
+function heroCard(h, badge){
+  if(!h) return '';
+  if(h.bundle) window._appCatalogMap[h.bundle] = h;
+  var bg = (h.shots && h.shots.length) ? h.shots[0] : (h.icon || '');
+  var bgStyle = bg
+    ? 'background-image:linear-gradient(180deg,rgba(8,12,24,.18) 0%,rgba(8,12,24,.62) 55%,rgba(8,12,24,.94) 100%),url(\''+esc(bg)+'\');background-size:cover;background-position:center;'
+    : 'background:linear-gradient(145deg,rgba(14,165,233,.32),rgba(59,130,246,.22),rgba(15,23,42,.95));';
+  var sub = h.desc ? h.desc.replace(/\s+/g,' ').slice(0, 95) : (h.dev || h.source || '');
+  var ic = h.icon
+    ? '<img src="'+esc(h.icon)+'" alt="" style="width:44px;height:44px;border-radius:11px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,.2)" onerror="this.style.display=\'none\'">'
+    : '<span class="appicon appicon-fallback" style="width:44px;height:44px;border-radius:11px">✦</span>';
+  return '<div class="resrow" data-app="'+esc(h.bundle || '')+'" style="cursor:pointer;position:relative;border-radius:22px;overflow:hidden;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:14px;border:1px solid rgba(255,255,255,.16);box-shadow:0 14px 34px rgba(0,0,0,.45);'+bgStyle+'">'
+    + '<div style="padding:14px 16px 0"><span style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(15,23,42,.65);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#7dd3fc">'+esc(badge || h.source || 'FEATURED')+'</span></div>'
+    + '<div style="padding:16px 16px 10px">'
+    + '<div style="font-size:21px;font-weight:800;color:#fff;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.6)">'+esc(h.name || '')+'</div>'
+    + (sub ? '<div style="font-size:12px;color:rgba(255,255,255,.84);margin-top:5px;line-height:1.35">'+esc(sub)+'</div>' : '')
+    + '</div>'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:rgba(15,23,42,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.12)">'
+    + '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">'+ic
+    + '<div style="min-width:0;flex:1"><div style="font-size:13px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(h.name || '')+'</div>'
+    + '<div style="font-size:11px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc((h.version ? 'v'+h.version+' · ' : '') + (h.source || h.dev || ''))+'</div></div></div>'
+    + '<button class="btn rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'" style="width:auto;margin:0;padding:7px 16px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(56,189,248,.22);border:1px solid rgba(56,189,248,.45);color:#7dd3fc;flex-shrink:0">'+esc(T('installBtn'))+'</button>'
+    + '</div></div>';
+}
 function appRow(h){
   if(h && h.bundle) window._appCatalogMap[h.bundle] = h;
   var ic = h.icon
-    ? '<img class="appicon" src="'+esc(h.icon)+'" alt="" style="width:52px;height:52px;border-radius:13px;object-fit:cover;flex-shrink:0" onerror="var f=this.parentNode.querySelector(\'.appicon-fallback\');if(f)f.style.display=\'flex\';this.remove();">'
+    ? '<img class="appicon" src="'+esc(h.icon)+'" alt="" style="width:52px;height:52px;border-radius:13px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,.1)" onerror="var f=this.parentNode.querySelector(\'.appicon-fallback\');if(f)f.style.display=\'flex\';this.remove();">'
       + '<span class="appicon appicon-fallback" style="display:none;width:52px;height:52px;border-radius:13px">✦</span>'
     : '<span class="appicon appicon-fallback" style="width:52px;height:52px;border-radius:13px">✦</span>';
   var metaParts = [];
@@ -2643,14 +2653,14 @@ function appRow(h){
   if(h.source) metaParts.push(h.source);
   if(h.size) metaParts.push(h.size);
   var sub = h.desc ? h.desc.replace(/\s+/g,' ').slice(0, 68) : (h.dev || h.bundle || '');
-  return '<div class="resrow" data-app="'+esc(h.bundle || '')+'" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:8px">'
+  return '<div class="resrow" data-app="'+esc(h.bundle || '')+'" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;margin:0;border-radius:0">'
     + '<div style="display:flex;gap:12px;align-items:center;min-width:0;flex:1">'
     + ic
     + '<div style="min-width:0;flex:1"><div style="font-size:14px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(h.name)+'</div>'
     + '<div class="meta" style="font-size:11px;color:#38bdf8;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(metaParts.join(' · ') || h.bundle)+'</div>'
     + (sub ? '<div class="meta" style="font-size:11px;color:var(--gray,#9aa4b2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(sub)+'</div>' : '')
     + '</div></div>'
-    + '<button class="btn rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'" style="width:auto;margin:0;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700;flex-shrink:0">'+esc(T('installBtn'))+'</button>'
+    + '<button class="btn rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'" style="width:auto;margin:0;padding:7px 15px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.35);color:#7dd3fc;flex-shrink:0">'+esc(T('installBtn'))+'</button>'
     + '</div>';
 }
 function openAppDetail(h){
@@ -3075,9 +3085,17 @@ function renderNews(){
     + '</div>';
   var _updHtml = '';
   if(S.recent_updates && S.recent_updates.length){
-    var _updTitle = _l4('Свіжі оновлення з репозиторіїв','Свежие обновления из репозиториев','Aktuelle Repo-Updates','Recent Repo Updates');
-    _updHtml = '<h2 style="font-size:16px;font-weight:800;margin:16px 0 8px;color:#fff">'+esc(_updTitle)+'</h2>'
-      + S.recent_updates.map(function(h){ return appRow(h); }).join('');
+    var _hero = S.recent_updates[0];
+    var _rest = S.recent_updates.slice(1);
+    var _updSub = _l4('ЩОЙНО З РЕПОЗИТОРІЇВ','ТОЛЬКО ЧТО ИЗ РЕПОЗИТОРИЕВ','FRISCH AUS REPOS','FRESH FROM REPOS');
+    var _updTitle = _l4('Свіжі оновлення','Свежие обновления','Aktuelle Updates','Recent Updates');
+    _updHtml = '<div style="margin-top:14px">' + heroCard(_hero, _l4('ОНОВЛЕНО · ','ОБНОВЛЕНО · ','AKTUALISIERT · ','UPDATED · ') + (_hero.date || _hero.source || '')) + '</div>';
+    if(_rest.length){
+      _updHtml += '<div style="margin:14px 2px 8px"><div style="font-size:11px;font-weight:700;letter-spacing:.7px;color:#94a3b8;text-transform:uppercase">'+esc(_updSub)+'</div>'
+        + '<div style="font-size:20px;font-weight:800;color:#fff;margin-top:2px">'+esc(_updTitle)+'</div></div>'
+        + '<div style="border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden">'
+        + _rest.map(function(h){ return appRow(h); }).join('') + '</div>';
+    }
   }
   if(S.news.length){
     box.innerHTML = _tgCard + S.news.map(function(n){
@@ -3179,23 +3197,21 @@ if(el('repoFilterBtn')){
   });
 }
 function renderRepoFilter(){
-  var lbl = el('repoFilterLabel'), menu = el('repoFilterMenu');
-  if(!lbl || !menu) return;
+  var row = el('repoChipsRow');
+  if(!row) return;
   var cur = S.browseRepo || '';
   var allLbl = _l4('📦 Усі репо','📦 Все репо','📦 Alle Repos','📦 All Repos');
-  lbl.textContent = cur ? ('📦 ' + cur) : allLbl;
   var list = (S.browseSources && S.browseSources.length) ? S.browseSources : (S.srcs || []).filter(function(s){ return s.e; }).map(function(s){ return s.n || s.id; });
   var opts = [''].concat(list);
-  menu.innerHTML = opts.map(function(name){
+  row.innerHTML = opts.map(function(name){
     var act = (name === cur);
     var t = name ? name : allLbl;
-    return '<button type="button" data-rf="'+esc(name)+'" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:'+(act?'rgba(10,132,255,.18)':'transparent')+';border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#fff;font-size:13px;text-align:left;cursor:pointer"><span>'+esc(t)+'</span>'+(act?'<span style="color:#0a84ff;font-weight:700">✓</span>':'')+'</button>';
+    return '<button type="button" data-rf="'+esc(name)+'" style="white-space:nowrap;flex-shrink:0;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid '+(act?'rgba(56,189,248,.6)':'rgba(255,255,255,.12)')+';background:'+(act?'rgba(56,189,248,.22)':'rgba(255,255,255,.05)')+';color:'+(act?'#7dd3fc':'#cbd5e1')+'">'+esc(t)+'</button>';
   }).join('');
-  Array.prototype.forEach.call(menu.querySelectorAll('[data-rf]'), function(b){
+  Array.prototype.forEach.call(row.querySelectorAll('[data-rf]'), function(b){
     b.addEventListener('click', function(){
       S.browseRepo = b.getAttribute('data-rf') || '';
       try{ localStorage.setItem('sb_browse_repo', S.browseRepo); }catch(err){}
-      menu.classList.add('hidden');
       renderRepoFilter();
       var q = (el('q') && el('q').value || '').trim();
       if(q.length >= 2){
@@ -3210,19 +3226,17 @@ function renderRepoFilter(){
 }
 function renderBrowse(){
   renderRepoFilter();
-  var lbl = el('srcGroupLabel'), menu = el('srcGroupMenu');
-  if(lbl && menu){
+  var crow = el('catChipsRow');
+  if(crow){
     var cur = S.browseCat || '';
-    lbl.textContent = catLabel(cur);
-    menu.innerHTML = BROWSE_CATS.map(function(id){
+    crow.innerHTML = BROWSE_CATS.map(function(id){
       var act = (id === cur);
-      return '<button type="button" data-srcg="'+esc(id)+'" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:'+(act?'rgba(10,132,255,.18)':'transparent')+';border:0;border-bottom:1px solid rgba(255,255,255,.06);color:#fff;font-size:14px;text-align:left;cursor:pointer"><span>'+esc(catLabel(id))+'</span>'+(act?'<span style="color:#0a84ff;font-weight:700">✓</span>':'')+'</button>';
+      return '<button type="button" data-srcg="'+esc(id)+'" style="white-space:nowrap;flex-shrink:0;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid '+(act?'rgba(56,189,248,.65)':'rgba(255,255,255,.12)')+';background:'+(act?'linear-gradient(135deg,rgba(14,165,233,.35),rgba(59,130,246,.28))':'rgba(255,255,255,.05)')+';color:'+(act?'#fff':'#cbd5e1')+'">'+esc(catLabel(id))+'</button>';
     }).join('');
-    Array.prototype.forEach.call(menu.querySelectorAll('[data-srcg]'), function(b){
+    Array.prototype.forEach.call(crow.querySelectorAll('[data-srcg]'), function(b){
       b.addEventListener('click', function(){
         S.browseCat = b.getAttribute('data-srcg') || '';
         try{ localStorage.setItem('sb_browse_cat', S.browseCat); }catch(err){}
-        menu.classList.add('hidden');
         renderBrowse();
         var q = (el('q') && el('q').value || '').trim();
         if(q.length >= 2){
@@ -3252,7 +3266,17 @@ function renderBrowseList(){
     box.innerHTML = '<div class="resrow"><b>'+esc(T('noAppsYet'))+'</b><div class="meta">'+esc(T('noAppsYetHint'))+'</div></div>';
     return;
   }
-  var html = browseItems.map(function(h){ return appRow(h); }).join('');
+  var heroIdx = browseItems.findIndex(function(x){ return x && x.shots && x.shots.length; });
+  if(heroIdx < 0) heroIdx = 0;
+  var hero = browseItems[heroIdx];
+  var rest = browseItems.filter(function(_, i){ return i !== heroIdx; });
+  var html = heroCard(hero, _l4('РЕКОМЕНДОВАНО','РЕКОМЕНДУЕМ','EMPFOHLEN','FEATURED'));
+  if(rest.length){
+    html += '<div style="margin:6px 2px 8px"><div style="font-size:11px;font-weight:700;letter-spacing:.7px;color:#94a3b8;text-transform:uppercase">'+esc(_l4('КАТАЛОГ РЕПОЗИТОРІЇВ','КАТАЛОГ РЕПОЗИТОРИЕВ','REPO-KATALOG','REPO CATALOG'))+'</div>'
+      + '<div style="font-size:19px;font-weight:800;color:#fff;margin-top:2px">'+esc(_l4('Популярні додатки','Популярные приложения','Beliebte Apps','Popular Apps'))+'</div></div>'
+      + '<div style="border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden">'
+      + rest.map(function(h){ return appRow(h); }).join('') + '</div>';
+  }
   if(browseMore) html += '<button class="btn ghost" id="moreBtn" style="margin-top:10px">'+esc(T('showMore'))+'</button>';
   box.innerHTML = html;
   bindRowBtns(box);
