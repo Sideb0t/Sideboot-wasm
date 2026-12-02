@@ -424,6 +424,7 @@
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
       <h1 data-i18n="browse" style="margin:0">Browse</h1>
       <div style="display:flex;align-items:center;gap:6px">
+        <button type="button" id="backToSidebotBtn" class="hidden" style="height:34px;min-height:0;padding:0 11px;border-radius:999px;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.42);color:#7dd3fc;font-size:12px;font-weight:700;cursor:pointer;display:none;align-items:center;gap:6px"><img src="/sidebot-icon.png" alt="" style="width:16px;height:16px;border-radius:4px;object-fit:cover"><span>SideBot</span></button>
         <button type="button" id="toggleBrowseOptsBtn" title="Options" style="height:34px;min-height:0;width:34px;padding:0;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg style="width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.03 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         <button class="as-neon-btn" id="appstoreBtn" data-appstore-link style="padding:6px 12px;font-size:12px"><img src="/appstore-icon.png?v=1" alt="" style="width:18px;height:18px;border-radius:5px;object-fit:cover;display:block"> App Store</button>
       </div>
@@ -3226,20 +3227,75 @@ if(el('repoFilterBtn')){
     if(m) m.classList.toggle('hidden');
   });
 }
-if(el('sbTabStyleClassic') && el('sbTabStyleAppStore')){
-  function applyTabStyle(st){
+(function(){
+  var _classicTabs = null;
+  var _storeTabs = {
+    news: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', lbl: function(){ return _l4('Головна','Главная','Start','Home'); } },
+    sources: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8"/><path d="M8.5 12.5L12 16l3.5-3.5"/><circle cx="19.5" cy="4.5" r="2.5" fill="#3b82f6" stroke="none"/></svg>', lbl: function(){ return _l4('Оновлення','Обновления','Updates','Updates'); } },
+    browse: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>', lbl: function(){ return _l4('Огляд','Обзор','Entdecken','Browse'); } },
+    apps: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M7 5h10"/><path d="M9 2h6"/></svg>', lbl: function(){ return _l4('Додатки','Программы','Bibliothek','Library'); } },
+    settings: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>', lbl: function(){ return _l4('Налашт.','Настройки','Einst.','Settings'); } }
+  };
+  function saveClassicTabs(){
+    if(_classicTabs) return;
+    _classicTabs = {};
+    Array.prototype.forEach.call(document.querySelectorAll('.tabbar button[data-tab]'), function(b){
+      var t = b.getAttribute('data-tab');
+      var ic = b.querySelector('.ic');
+      var sp = b.querySelector('span:last-child');
+      _classicTabs[t] = { ic: ic ? ic.innerHTML : '', lbl: sp ? sp.textContent : '', i18n: sp ? sp.getAttribute('data-i18n') : '' };
+    });
+  }
+  window.applyTabStyle = function(st){
+    saveClassicTabs();
     var v = (st === 'appstore') ? 'appstore' : 'classic';
     document.documentElement.setAttribute('data-tabstyle', v);
     try{ localStorage.setItem('sb_tab_style', v); }catch(e){}
-    el('sbTabStyleClassic').style.borderColor = (v === 'classic') ? 'rgba(56,189,248,.65)' : 'rgba(255,255,255,.14)';
-    el('sbTabStyleClassic').style.color = (v === 'classic') ? '#7dd3fc' : '#cbd5e1';
-    el('sbTabStyleAppStore').style.borderColor = (v === 'appstore') ? 'rgba(56,189,248,.65)' : 'rgba(255,255,255,.14)';
-    el('sbTabStyleAppStore').style.color = (v === 'appstore') ? '#7dd3fc' : '#cbd5e1';
+    Array.prototype.forEach.call(document.querySelectorAll('.tabbar button[data-tab]'), function(b){
+      var t = b.getAttribute('data-tab');
+      var ic = b.querySelector('.ic');
+      var sp = b.querySelector('span:last-child');
+      if(v === 'appstore' && _storeTabs[t]){
+        if(ic) ic.innerHTML = _storeTabs[t].ic;
+        if(sp) sp.textContent = _storeTabs[t].lbl();
+      } else if(_classicTabs && _classicTabs[t]){
+        if(ic) ic.innerHTML = _classicTabs[t].ic;
+        if(sp){
+          var k = _classicTabs[t].i18n;
+          sp.textContent = k ? T(k) : _classicTabs[t].lbl;
+        }
+      }
+    });
+    var bk = el('backToSidebotBtn');
+    if(bk) bk.style.display = (v === 'appstore') ? 'inline-flex' : 'none';
+    if(el('sbTabStyleClassic')){
+      el('sbTabStyleClassic').style.borderColor = (v === 'classic') ? 'rgba(56,189,248,.65)' : 'rgba(255,255,255,.14)';
+      el('sbTabStyleClassic').style.color = (v === 'classic') ? '#7dd3fc' : '#cbd5e1';
+    }
+    if(el('sbTabStyleAppStore')){
+      el('sbTabStyleAppStore').style.borderColor = (v === 'appstore') ? 'rgba(56,189,248,.65)' : 'rgba(255,255,255,.14)';
+      el('sbTabStyleAppStore').style.color = (v === 'appstore') ? '#7dd3fc' : '#cbd5e1';
+    }
+  };
+  try{ window.applyTabStyle(localStorage.getItem('sb_tab_style') || 'classic'); }catch(e){ window.applyTabStyle('classic'); }
+  if(el('sbTabStyleClassic')) el('sbTabStyleClassic').addEventListener('click', function(){ window.applyTabStyle('classic'); });
+  if(el('sbTabStyleAppStore')) el('sbTabStyleAppStore').addEventListener('click', function(){ window.applyTabStyle('appstore'); });
+  if(el('backToSidebotBtn')) el('backToSidebotBtn').addEventListener('click', function(){ window.applyTabStyle('classic'); });
+  var _brBtn = document.querySelector('.tabbar button[data-tab="browse"]');
+  var _lastBrTap = 0;
+  if(_brBtn){
+    _brBtn.addEventListener('click', function(){
+      var now = Date.now();
+      if(now - _lastBrTap < 400){
+        _lastBrTap = 0;
+        var cur = document.documentElement.getAttribute('data-tabstyle') || 'classic';
+        window.applyTabStyle(cur === 'appstore' ? 'classic' : 'appstore');
+      } else {
+        _lastBrTap = now;
+      }
+    });
   }
-  try{ applyTabStyle(localStorage.getItem('sb_tab_style') || 'classic'); }catch(e){ applyTabStyle('classic'); }
-  el('sbTabStyleClassic').addEventListener('click', function(){ applyTabStyle('classic'); });
-  el('sbTabStyleAppStore').addEventListener('click', function(){ applyTabStyle('appstore'); });
-}
+})();
 function renderRepoFilter(){
   var row = el('repoChipsRow');
   if(!row) return;
