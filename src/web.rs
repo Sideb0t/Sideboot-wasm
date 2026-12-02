@@ -307,11 +307,16 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
             }
             let ic = ic_bytes.unwrap_or_else(|| ICON_PNG.to_vec());
             let clean_id: String = b_raw.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' }).collect();
+            let clip_lbl = if jit {
+                format!("{} ⚡JIT", lbl.chars().take(34).collect::<String>())
+            } else {
+                format!("{} ✦", lbl.chars().take(38).collect::<String>())
+            };
             let mut wc = plist::Dictionary::new();
             wc.insert("FullScreen".into(), plist::Value::Boolean(true));
             wc.insert("IgnoreManifestScope".into(), plist::Value::Boolean(true));
             wc.insert("IsRemovable".into(), plist::Value::Boolean(true));
-            wc.insert("Label".into(), plist::Value::String(lbl.chars().take(40).collect()));
+            wc.insert("Label".into(), plist::Value::String(clip_lbl));
             wc.insert("PayloadDescription".into(), plist::Value::String(lbl.to_string()));
             wc.insert("PayloadDisplayName".into(), plist::Value::String(lbl.to_string()));
             wc.insert("PayloadIdentifier".into(), plist::Value::String(format!("com.sidebot.appclip.{clean_id}")));
