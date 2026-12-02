@@ -428,7 +428,7 @@
     <div class="topbar"><span class="brand" id="browseBrandBtn" style="cursor:pointer">SideBot</span><button class="profchip" data-profchip aria-label="Profile"><span class="plab"></span><span class="chev">▾</span></button></div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
       <h1 data-i18n="browse" style="margin:0;font-size:32px;font-weight:800;letter-spacing:-.5px">Browse</h1>
-      <button class="as-neon-btn" id="appstoreBtn" data-appstore-link style="padding:7px 14px;font-size:13px;font-weight:700;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:1px solid rgba(96,165,250,.55);color:#fff;box-shadow:0 4px 18px rgba(37,99,235,.45);display:inline-flex;align-items:center;gap:7px"><svg style="width:18px;height:18px;flex-shrink:0" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4L5.5 16.5"/><path d="M12 4L18.5 16.5"/><path d="M4.5 14h15"/><path d="M7.5 19.5l1.2-2.2"/><path d="M16.5 19.5l-1.2-2.2"/></svg><span>App Store</span></button>
+      <button class="as-neon-btn" id="appstoreBtn" data-appstore-link style="padding:5px 14px 5px 6px;font-size:13px;font-weight:700;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:1px solid rgba(96,165,250,.55);color:#fff;box-shadow:0 4px 18px rgba(37,99,235,.45);display:inline-flex;align-items:center;gap:8px;border-radius:999px"><span style="width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.22);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"><svg style="width:15px;height:15px" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"><line x1="12" y1="4.5" x2="6.2" y2="17"/><line x1="12" y1="4.5" x2="17.8" y2="17"/><line x1="5" y1="14.2" x2="19" y2="14.2"/><line x1="6.2" y1="17" x2="5" y2="19.2"/><line x1="17.8" y1="17" x2="19" y2="19.2"/></svg></span><span>App Store</span></button>
     </div>
     <div style="display:flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin-bottom:8px">
       <svg style="width:16px;height:16px;stroke:#94a3b8;fill:none;stroke-width:2;flex-shrink:0" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
@@ -2679,7 +2679,7 @@ function catSvg(id){
   if(id === 'ai') return '<svg '+s+' viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
   return '<svg '+s+' viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
 }
-function heroCard(h, badge){
+function heroCard(h, badge, extraStyle){
   if(!h) return '';
   if(h.bundle) window._appCatalogMap[h.bundle] = h;
   var hasShot = !!(h.shots && h.shots.length);
@@ -2690,7 +2690,7 @@ function heroCard(h, badge){
   var ic = h.icon
     ? '<img src="'+esc(h.icon)+'" alt="" style="width:64px;height:64px;border-radius:16px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 20px rgba(0,0,0,.45)" onerror="this.style.display=\'none\'">'
     : '<span class="appicon appicon-fallback" style="width:64px;height:64px;border-radius:16px">✦</span>';
-  return '<div class="resrow" data-app="'+esc(h.bundle || '')+'" style="cursor:pointer;position:relative;border-radius:20px;overflow:hidden;padding:15px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;margin-bottom:14px;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px rgba(0,0,0,.42);'+bgStyle+'">'
+  return '<div class="resrow" data-app="'+esc(h.bundle || '')+'" style="cursor:pointer;position:relative;border-radius:20px;overflow:hidden;padding:15px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;margin-bottom:14px;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px rgba(0,0,0,.42);'+bgStyle+(extraStyle||'')+'">'
     + '<div style="display:flex;align-items:flex-start;gap:13px">'
     + ic
     + '<div style="min-width:0;flex:1">'
@@ -2701,6 +2701,54 @@ function heroCard(h, badge){
     + '<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:10px;font-weight:700;letter-spacing:.4px;color:#7dd3fc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">★ '+esc(badge || h.source || 'FEATURED')+'</span>'
     + '<button type="button" class="rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'" style="width:auto;min-height:0;height:32px;margin:0;padding:0 18px;border-radius:999px;font-size:13px;font-weight:700;background:#2563eb;border:0;color:#fff;flex-shrink:0;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,.4)">'+esc(T('installBtn'))+'</button>'
     + '</div></div>';
+}
+function heroCarousel(slides, badge){
+  if(!slides || !slides.length) return '';
+  if(slides.length === 1) return heroCard(slides[0], badge);
+  var dots = slides.map(function(_, i){
+    return '<span class="hero-dot" data-idx="'+i+'" style="height:6px;width:'+(i===0?'16px':'6px')+';border-radius:999px;background:'+(i===0?'#3b82f6':'rgba(255,255,255,.32)')+';transition:all .25s ease;cursor:pointer"></span>';
+  }).join('');
+  return '<div class="hero-car-wrap" style="position:relative;margin-bottom:14px">'
+    + '<div class="hero-car-track" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:10px;border-radius:20px">'
+    + slides.map(function(s){ return heroCard(s, badge || s.source || 'FEATURED', 'flex:0 0 100%;scroll-snap-align:start;margin-bottom:0;box-sizing:border-box;'); }).join('')
+    + '</div>'
+    + '<div class="hero-dots" style="position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;z-index:2;padding:3px 7px;border-radius:999px;background:rgba(10,15,28,.45);backdrop-filter:blur(6px)">'+dots+'</div>'
+    + '</div>';
+}
+function bindHeroCarousel(box){
+  var wrap = box && box.querySelector('.hero-car-wrap');
+  if(!wrap) return;
+  var track = wrap.querySelector('.hero-car-track');
+  var dots = Array.prototype.slice.call(wrap.querySelectorAll('.hero-dot'));
+  if(!track || !dots.length) return;
+  function setDot(idx){
+    dots.forEach(function(d, i){
+      d.style.width = (i===idx) ? '16px' : '6px';
+      d.style.background = (i===idx) ? '#3b82f6' : 'rgba(255,255,255,.32)';
+    });
+  }
+  track.addEventListener('scroll', function(){
+    var w = track.clientWidth || 1;
+    var idx = Math.round(track.scrollLeft / w);
+    setDot(Math.max(0, Math.min(dots.length - 1, idx)));
+  }, {passive:true});
+  dots.forEach(function(d, i){
+    d.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      track.scrollTo({left: i * track.clientWidth, behavior:'smooth'});
+    });
+  });
+  if(window._heroCarTimer) clearInterval(window._heroCarTimer);
+  var paused = false;
+  track.addEventListener('touchstart', function(){ paused = true; }, {passive:true});
+  track.addEventListener('touchend', function(){ setTimeout(function(){ paused = false; }, 3000); }, {passive:true});
+  window._heroCarTimer = setInterval(function(){
+    if(paused || !document.body.contains(track)) return;
+    var w = track.clientWidth || 1;
+    var cur = Math.round(track.scrollLeft / w);
+    var nxt = (cur + 1) % dots.length;
+    track.scrollTo({left: nxt * w, behavior:'smooth'});
+  }, 5000);
 }
 function appRow(h){
   if(h && h.bundle) window._appCatalogMap[h.bundle] = h;
@@ -2714,6 +2762,14 @@ function appRow(h){
   if(h.size) metaParts.push(h.size);
   var sub = h.desc ? h.desc.replace(/\s+/g,' ').slice(0, 68) : (h.dev || h.bundle || '');
   var favOn = isFavApp(h.bundle);
+  var instApp = (S.apps || []).find(function(a){
+    var ab = String(a.bundle || '').toLowerCase(), hb = String(h.bundle || '').toLowerCase();
+    return ab && hb && (ab === hb || ab.indexOf(hb + '.') === 0);
+  });
+  var actLabel = instApp ? ((instApp.version && h.version && instApp.version !== h.version) ? _l4('Оновити','Обновить','Update','Update') : _l4('Встановлено','Установлено','Installed','Installed')) : T('installBtn');
+  var actBg = instApp ? ((instApp.version && h.version && instApp.version !== h.version) ? 'rgba(245,158,11,.22)' : 'rgba(34,197,94,.16)') : 'rgba(56,189,248,.16)';
+  var actBr = instApp ? ((instApp.version && h.version && instApp.version !== h.version) ? 'rgba(245,158,11,.45)' : 'rgba(34,197,94,.4)') : 'rgba(56,189,248,.35)';
+  var actCl = instApp ? ((instApp.version && h.version && instApp.version !== h.version) ? '#fcd34d' : '#86efac') : '#7dd3fc';
   return '<div class="resrow" data-app="'+esc(h.bundle || '')+'" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;margin:0;border-radius:0">'
     + '<div style="display:flex;gap:12px;align-items:center;min-width:0;flex:1">'
     + ic
@@ -2723,7 +2779,7 @@ function appRow(h){
     + '</div></div>'
     + '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0">'
     + '<button type="button" class="favbtn" data-fav="'+esc(h.bundle || '')+'" title="Favorite" style="width:28px;height:28px;min-height:0;padding:0;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:'+(favOn?'#fbbf24':'#94a3b8')+';font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center">'+(favOn?'★':'☆')+'</button>'
-    + '<button type="button" class="rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'" style="width:auto;min-height:0;height:30px;margin:0;padding:0 14px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.35);color:#7dd3fc;flex-shrink:0;cursor:pointer">'+esc(T('installBtn'))+'</button>'
+    + '<button type="button" class="rowbtn" data-b="'+esc(h.bundle)+'" data-n="'+esc(h.name)+'" style="width:auto;min-height:0;height:30px;margin:0;padding:0 14px;border-radius:999px;font-size:12px;font-weight:800;background:'+actBg+';border:1px solid '+actBr+';color:'+actCl+';flex-shrink:0;cursor:pointer">'+esc(actLabel)+'</button>'
     + '</div></div>';
 }
 function openAppDetail(h){
@@ -3523,11 +3579,13 @@ function renderBrowseList(){
     box.innerHTML = '<div class="resrow"><b>'+esc(T('noAppsYet'))+'</b><div class="meta">'+esc(T('noAppsYetHint'))+'</div></div>';
     return;
   }
-  var heroIdx = browseItems.findIndex(function(x){ return x && x.shots && x.shots.length; });
-  if(heroIdx < 0) heroIdx = 0;
-  var hero = browseItems[heroIdx];
-  var rest = browseItems.filter(function(_, i){ return i !== heroIdx; });
-  var html = heroCard(hero, _l4('РЕКОМЕНДОВАНО','РЕКОМЕНДУЕМ','EMPFOHLEN','FEATURED'));
+  var withShots = browseItems.filter(function(x){ return x && x.shots && x.shots.length; });
+  var withoutShots = browseItems.filter(function(x){ return x && !(x.shots && x.shots.length); });
+  var slides = withShots.concat(withoutShots).slice(0, 4);
+  var slideSet = {};
+  slides.forEach(function(s){ if(s && s.bundle) slideSet[s.bundle] = true; });
+  var rest = browseItems.filter(function(x){ return !x || !slideSet[x.bundle]; });
+  var html = heroCarousel(slides, _l4('РЕКОМЕНДОВАНО','РЕКОМЕНДУЕМ','EMPFOHLEN','FEATURED'));
   if(rest.length){
     html += '<div style="margin:6px 2px 8px"><div style="font-size:11px;font-weight:700;letter-spacing:.7px;color:#94a3b8;text-transform:uppercase">'+esc(_l4('КАТАЛОГ РЕПОЗИТОРІЇВ','КАТАЛОГ РЕПОЗИТОРИЕВ','REPO-KATALOG','REPO CATALOG'))+'</div>'
       + '<div style="font-size:19px;font-weight:800;color:#fff;margin-top:2px">'+esc(_l4('Популярні додатки','Популярные приложения','Beliebte Apps','Popular Apps'))+'</div></div>'
@@ -3537,6 +3595,7 @@ function renderBrowseList(){
   if(browseMore) html += '<button class="btn ghost" id="moreBtn" style="margin-top:10px">'+esc(T('showMore'))+'</button>';
   box.innerHTML = html;
   bindRowBtns(box);
+  bindHeroCarousel(box);
   var mb = el('moreBtn');
   if(mb) mb.addEventListener('click', function(){ loadBrowseList(browseOffset); });
 }
