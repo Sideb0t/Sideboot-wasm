@@ -491,19 +491,35 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                     let list = snap["app_ids"]["list"].as_array().cloned().unwrap_or_default();
                     let max = snap["app_ids"]["max"].as_u64().unwrap_or(10);
                     let left = snap["app_ids"]["left"].as_u64().unwrap_or_else(|| max.saturating_sub(list.len() as u64));
+                    let lang = state::settings()["lang"].as_str().unwrap_or("uk").to_string();
+                    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
+                    let fmt_rem = |exp: u64| -> String {
+                        if exp == 0 { return String::new(); }
+                        let rem = exp.saturating_sub(now);
+                        let d = rem / 86400;
+                        let h = (rem % 86400) / 3600;
+                        let m = (rem % 3600) / 60;
+                        match lang.as_str() {
+                            "ru" => if d > 0 { format!("{d} дн {h} ч {m} мин") } else { format!("{h} ч {m} мин") },
+                            "de" => if d > 0 { format!("{d}T {h}Std {m}Min") } else { format!("{h}Std {m}Min") },
+                            "en" => if d > 0 { format!("{d}d {h}h {m}m") } else { format!("{h}h {m}m") },
+                            _ => if d > 0 { format!("{d} дн {h} год {m} хв") } else { format!("{h} год {m} хв") },
+                        }
+                    };
                     let mut lines = vec![format!("Використано: {} з {} (залишилось {})", list.len(), max, left)];
+                    let mut items = Vec::new();
                     for item in &list {
-                        let t = item["title"].as_str().or_else(|| item["name"].as_str()).unwrap_or("App ID");
+                        let t = item["title"].as_str().or_else(|| item["app"].as_str()).or_else(|| item["name"].as_str()).unwrap_or("App ID");
                         let bid = item["identifier"].as_str().or_else(|| item["id"].as_str()).unwrap_or("");
-                        let note = item["note"].as_str().unwrap_or("");
-                        let exp = item["expires"].as_str().unwrap_or("");
+                        let exp_ts = item["expires"].as_u64().unwrap_or(0);
+                        let exp_s = fmt_rem(exp_ts);
                         let mut line = format!("• {t}");
                         if !bid.is_empty() { line.push_str(&format!(" ({bid})")); }
-                        if !note.is_empty() { line.push_str(&format!(" — {note}")); }
-                        if !exp.is_empty() { line.push_str(&format!(" [до {exp}]")); }
+                        if !exp_s.is_empty() { line.push_str(&format!(" — {exp_s}")); }
                         lines.push(line);
+                        items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s }));
                     }
-                    json!({ "ok": true, "text": lines.join("\n"), "state": build_state(app) })
+                    json!({ "ok": true, "text": lines.join("\n"), "items": items, "state": build_state(app) })
                 }
                 Err(e) => json!({ "ok": false, "text": format!("❌ {e}"), "error": e }),
             }
@@ -516,17 +532,35 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
                 let list = snap["app_ids"]["list"].as_array().cloned().unwrap_or_default();
                 let max = snap["app_ids"]["max"].as_u64().unwrap_or(10);
                 let left = snap["app_ids"]["left"].as_u64().unwrap_or_else(|| max.saturating_sub(list.len() as u64));
+                let lang = state::settings()["lang"].as_str().unwrap_or("uk").to_string();
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs();
+                let fmt_rem = |exp: u64| -> String {
+                    if exp == 0 { return String::new(); }
+                    let rem = exp.saturating_sub(now);
+                    let d = rem / 86400;
+                    let h = (rem % 86400) / 3600;
+                    let m = (rem % 3600) / 60;
+                    match lang.as_str() {
+                        "ru" => if d > 0 { format!("{d} дн {h} ч {m} мин") } else { format!("{h} ч {m} мин") },
+                        "de" => if d > 0 { format!("{d}T {h}Std {m}Min") } else { format!("{h}Std {m}Min") },
+                        "en" => if d > 0 { format!("{d}d {h}h {m}m") } else { format!("{h}h {m}m") },
+                        _ => if d > 0 { format!("{d} дн {h} год {m} хв") } else { format!("{h} год {m} хв") },
+                    }
+                };
                 let mut lines = vec![format!("Використано: {} з {} (залишилось {})", list.len(), max, left)];
+                let mut items = Vec::new();
                 for item in &list {
-                    let t = item["title"].as_str().or_else(|| item["name"].as_str()).unwrap_or("App ID");
+                    let t = item["title"].as_str().or_else(|| item["app"].as_str()).or_else(|| item["name"].as_str()).unwrap_or("App ID");
                     let bid = item["identifier"].as_str().or_else(|| item["id"].as_str()).unwrap_or("");
-                    let note = item["note"].as_str().unwrap_or("");
+                    let exp_ts = item["expires"].as_u64().unwrap_or(0);
+                    let exp_s = fmt_rem(exp_ts);
                     let mut line = format!("• {t}");
                     if !bid.is_empty() { line.push_str(&format!(" ({bid})")); }
-                    if !note.is_empty() { line.push_str(&format!(" — {note}")); }
+                    if !exp_s.is_empty() { line.push_str(&format!(" — {exp_s}")); }
                     lines.push(line);
+                    items.push(json!({ "name": t, "meta": bid, "bundle_id": bid, "exp": exp_s }));
                 }
-                json!({ "ok": true, "text": lines.join("\n"), "state": build_state(app) })
+                json!({ "ok": true, "text": lines.join("\n"), "items": items, "state": build_state(app) })
             } else {
                 json!({ "ok": true, "state": build_state(app) })
             }
