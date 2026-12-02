@@ -770,6 +770,39 @@
   </div>
 </div>
 
+<div id="clipSheet" class="sheet hidden">
+  <div class="sheetbox">
+    <h3 id="clipTitle" style="margin:0 0 12px;text-align:center">Ярлик на екран</h3>
+    <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:14px">
+      <img id="clipPrevImg" src="/sidebot-icon.png" style="width:68px;height:68px;border-radius:16px;object-fit:cover;box-shadow:0 6px 20px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18)" alt="">
+      <div id="clipPrevLbl" style="margin-top:6px;font-size:12px;font-weight:600;color:var(--text);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+    </div>
+    <div style="margin-bottom:12px">
+      <label id="clipNameLbl" style="display:block;font-size:12px;color:var(--gray);margin-bottom:4px">Назва ярлика</label>
+      <input id="clipNameInp" type="text" maxlength="40" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px">
+    </div>
+    <div style="margin-bottom:14px">
+      <div id="clipColorLbl" style="font-size:12px;color:var(--gray);margin-bottom:6px">Колір або своя іконка</div>
+      <div id="clipSwatches" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button type="button" class="clip-sw on" data-col="" style="padding:6px 10px;border-radius:10px;border:2px solid #0a84ff;background:rgba(255,255,255,.08);color:var(--text);font-size:12px;font-weight:600;cursor:pointer">Оригінал</button>
+        <button type="button" class="clip-sw" data-col="#0a84ff" style="width:30px;height:30px;border-radius:999px;border:2px solid transparent;background:#0a84ff;cursor:pointer"></button>
+        <button type="button" class="clip-sw" data-col="#30d158" style="width:30px;height:30px;border-radius:999px;border:2px solid transparent;background:#30d158;cursor:pointer"></button>
+        <button type="button" class="clip-sw" data-col="#bf5af2" style="width:30px;height:30px;border-radius:999px;border:2px solid transparent;background:#bf5af2;cursor:pointer"></button>
+        <button type="button" class="clip-sw" data-col="#ff9f0a" style="width:30px;height:30px;border-radius:999px;border:2px solid transparent;background:#ff9f0a;cursor:pointer"></button>
+        <button type="button" class="clip-sw" data-col="#ff453a" style="width:30px;height:30px;border-radius:999px;border:2px solid transparent;background:#ff453a;cursor:pointer"></button>
+        <label id="clipPickLbl" style="padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.06);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;margin:0">🖼️ Фото<input id="clipFileInp" type="file" accept="image/*" style="display:none"></label>
+      </div>
+    </div>
+    <form id="clipDlForm" method="POST" style="display:none">
+      <input type="hidden" name="name" id="clipFormName">
+      <input type="hidden" name="jit" id="clipFormJit">
+      <input type="hidden" name="icon_b64" id="clipFormIcon">
+    </form>
+    <button class="btn" id="clipGoBtn">⬇️ Завантажити ярлик</button>
+    <button class="btn ghost" id="clipCancelBtn" data-i18n="cancel">Cancel</button>
+  </div>
+</div>
+
 <div id="detail" class="detail hidden"><div class="sheet">
   <h2 id="detailTitle"></h2>
   <pre id="detailBody"></pre>
@@ -1743,6 +1776,97 @@ function openProfileSheet(){
   el('profSheet').classList.remove('hidden');
 }
 function closeProfileSheet(){ el('profSheet').classList.add('hidden'); }
+var _clipCtx = {bundle:'', jit:false, baseIcon:'', customImg:null, color:'', b64:''};
+function _clipRenderPreview(){
+  var imgEl = el('clipPrevImg'), lblEl = el('clipPrevLbl'), inp = el('clipNameInp');
+  if(lblEl && inp) lblEl.textContent = inp.value.trim() || _clipCtx.bundle;
+  var src = _clipCtx.customImg || _clipCtx.baseIcon || '/sidebot-icon.png';
+  if(!_clipCtx.color && !_clipCtx.customImg){
+    _clipCtx.b64 = '';
+    if(imgEl) imgEl.src = src;
+    return;
+  }
+  var im = new Image();
+  im.crossOrigin = 'anonymous';
+  im.onload = function(){
+    try{
+      var cv = document.createElement('canvas');
+      cv.width = 180; cv.height = 180;
+      var ctx = cv.getContext('2d');
+      ctx.drawImage(im, 0, 0, 180, 180);
+      if(_clipCtx.color){
+        ctx.fillStyle = _clipCtx.color;
+        ctx.globalAlpha = 0.28;
+        ctx.fillRect(0, 0, 180, 180);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = _clipCtx.color;
+        ctx.lineWidth = 14;
+        ctx.strokeRect(7, 7, 166, 166);
+      }
+      var dataUrl = cv.toDataURL('image/png');
+      _clipCtx.b64 = dataUrl;
+      if(imgEl) imgEl.src = dataUrl;
+    }catch(e){
+      _clipCtx.b64 = '';
+      if(imgEl) imgEl.src = src;
+    }
+  };
+  im.onerror = function(){ _clipCtx.b64 = ''; if(imgEl) imgEl.src = src; };
+  im.src = src;
+}
+function openClipSheet(a, useJit){
+  var baseName = (a.n || a.b || 'App');
+  var defName = useJit ? (baseName.slice(0,34) + ' ⚡JIT') : (baseName.slice(0,38) + ' ✦');
+  var icUrl = (a.i && a.i.indexOf('/icon?') === 0) ? a.i : ('/appicon/' + encodeURIComponent(a.b) + '.png');
+  _clipCtx = {bundle: a.b, jit: !!useJit, baseIcon: icUrl, customImg: null, color: '', b64: ''};
+  el('clipTitle').textContent = _l4('Налаштування ярлика','Настройка ярлыка','Kurzbefehl anpassen','Customize shortcut');
+  el('clipNameLbl').textContent = _l4('Назва ярлика','Название ярлыка','Name des Kurzbefehls','Shortcut name');
+  el('clipColorLbl').textContent = _l4('Колір або своя іконка','Цвет или своя иконка','Farbe oder eigenes Icon','Color or custom icon');
+  el('clipPickLbl').childNodes[0].textContent = _l4('🖼️ Фото','🖼️ Фото','🖼️ Foto','🖼️ Photo');
+  el('clipGoBtn').textContent = _l4('⬇️ Завантажити ярлик','⬇️ Скачать ярлык','⬇️ Kurzbefehl laden','⬇️ Download shortcut');
+  var sw0 = document.querySelector('#clipSwatches .clip-sw[data-col=""]');
+  if(sw0) sw0.textContent = _l4('Оригінал','Оригинал','Original','Original');
+  document.querySelectorAll('#clipSwatches .clip-sw').forEach(function(b){
+    b.style.borderColor = (b.dataset.col === '') ? '#0a84ff' : 'transparent';
+  });
+  el('clipNameInp').value = defName;
+  var fi = el('clipFileInp'); if(fi) fi.value = '';
+  _clipRenderPreview();
+  el('clipSheet').classList.remove('hidden');
+}
+(function(){
+  var inp = el('clipNameInp');
+  if(inp) inp.addEventListener('input', function(){ var l = el('clipPrevLbl'); if(l) l.textContent = inp.value.trim() || _clipCtx.bundle; });
+  document.querySelectorAll('#clipSwatches .clip-sw').forEach(function(b){
+    b.addEventListener('click', function(){
+      _clipCtx.color = b.dataset.col || '';
+      document.querySelectorAll('#clipSwatches .clip-sw').forEach(function(x){
+        x.style.borderColor = (x === b) ? '#0a84ff' : 'transparent';
+      });
+      _clipRenderPreview();
+    });
+  });
+  var fi = el('clipFileInp');
+  if(fi) fi.addEventListener('change', function(){
+    var f = fi.files && fi.files[0];
+    if(!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){ _clipCtx.customImg = rd.result; _clipRenderPreview(); };
+    rd.readAsDataURL(f);
+  });
+  var go = el('clipGoBtn');
+  if(go) go.addEventListener('click', function(){
+    var fm = el('clipDlForm');
+    fm.action = '/app-clip/' + encodeURIComponent(_clipCtx.bundle) + '.mobileconfig?t=' + encodeURIComponent(apiToken());
+    el('clipFormName').value = (el('clipNameInp').value || '').trim();
+    el('clipFormJit').value = _clipCtx.jit ? '1' : '0';
+    el('clipFormIcon').value = _clipCtx.b64 || '';
+    el('clipSheet').classList.add('hidden');
+    fm.submit();
+  });
+  var cx = el('clipCancelBtn');
+  if(cx) cx.addEventListener('click', function(){ el('clipSheet').classList.add('hidden'); });
+})();
 var editingProf = null;
 function renderProfileList(){
   var box = el('profList');
@@ -3215,7 +3339,7 @@ function renderApps(){
         else if(c==='clip'){
           var useJit = false;
           try{ var jm = JSON.parse(localStorage.getItem('sidebot_jit_clip') || '{}'); useJit = !!jm[a.b]; }catch(e){}
-          window.location.href = '/app-clip/'+encodeURIComponent(a.b)+'.mobileconfig?'+(useJit?'jit=1&':'')+'t='+encodeURIComponent(apiToken());
+          openClipSheet(a, useJit);
         }
         else if(c==='delete'){
           /* In-page confirm: window.confirm/showConfirm are silently

@@ -282,9 +282,33 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
                 None => respond(&mut stream, "404 Not Found", "text/plain", b"").await,
             }
         }
-        ("GET", r) if r.starts_with("/app-clip/") && r.ends_with(".mobileconfig") => {
+        ("GET", r) | ("POST", r) if r.starts_with("/app-clip/") && r.ends_with(".mobileconfig") => {
             let b_raw = percent_decode(r.trim_start_matches("/app-clip/").trim_end_matches(".mobileconfig"));
-            let jit = query.split('&').any(|p| p == "jit=1");
+            let mut jit = query.split('&').any(|p| p == "jit=1");
+            let mut custom_name = query.split('&').find_map(|p| p.strip_prefix("name=")).map(|v| percent_decode(&v.replace('+', " "))).unwrap_or_default();
+            let mut custom_icon: Option<Vec<u8>> = None;
+            if method == "POST" && !body.is_empty() {
+                let form_s = String::from_utf8_lossy(&body);
+                for pair in form_s.split('&') {
+                    if let Some((k, v)) = pair.split_once('=') {
+                        let val = percent_decode(&v.replace('+', " "));
+                        match k {
+                            "name" => if !val.trim().is_empty() { custom_name = val.trim().to_string(); },
+                            "jit" => jit = val == "1",
+                            "icon_b64" => {
+                                let raw_b64 = val.split_once(',').map(|x| x.1).unwrap_or(&val).trim();
+                                if !raw_b64.is_empty() {
+                                    use base64::Engine;
+                                    if let Ok(dec) = base64::engine::general_purpose::STANDARD.decode(raw_b64) {
+                                        custom_icon = Some(dec);
+                                    }
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
             let installed = crate::install::installed();
             let inst = installed.iter().find(|i| i.bundle_id == b_raw || i.original_id == b_raw);
             let lbl = inst.map(|i| i.name.as_str()).filter(|s| !s.is_empty()).unwrap_or(&b_raw);
@@ -294,20 +318,24 @@ async fn handle(mut stream: TcpStream, app: App) -> std::io::Result<()> {
                 percent_encode(&b_raw),
                 if jit { "?jit=1" } else { "" }
             );
-            let mut ic_bytes: Option<Vec<u8>> = None;
-            if let Some(i) = inst {
-                for cand in [i.icon_url.as_str(), &format!("ipa:{}", i.ipa_path)] {
-                    if !cand.is_empty() {
-                        if let Ok(b) = crate::icons::get(&crate::store::client(), cand, crate::icons::ICON).await {
-                            ic_bytes = Some(b);
-                            break;
+            let mut ic_bytes: Option<Vec<u8>> = custom_icon;
+            if ic_bytes.is_none() {
+                if let Some(i) = inst {
+                    for cand in [i.icon_url.as_str(), &format!("ipa:{}", i.ipa_path)] {
+                        if !cand.is_empty() {
+                            if let Ok(b) = crate::icons::get(&crate::store::client(), cand, crate::icons::ICON).await {
+                                ic_bytes = Some(b);
+                                break;
+                            }
                         }
                     }
                 }
             }
             let ic = ic_bytes.unwrap_or_else(|| ICON_PNG.to_vec());
             let clean_id: String = b_raw.chars().map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' }).collect();
-            let clip_lbl = if jit {
+            let clip_lbl = if !custom_name.trim().is_empty() {
+                custom_name.trim().chars().take(40).collect::<String>()
+            } else if jit {
                 format!("{} ⚡JIT", lbl.chars().take(34).collect::<String>())
             } else {
                 format!("{} ✦", lbl.chars().take(38).collect::<String>())
