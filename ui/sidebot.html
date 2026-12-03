@@ -106,25 +106,6 @@
   }
   html[data-theme="altstore"] .tabbar button.active{ color:#34d3c9; }
   html[data-theme="sidebot"] .tabbar button.active{ color:#0a84ff; }
-  html[data-tabstyle="appstore"] .tabbar{
-    left:10px; right:10px; bottom:12px;
-    border-radius:28px;
-    padding:7px 8px;
-    background:rgba(14,20,34,.88);
-    backdrop-filter:blur(26px) saturate(170%);
-    -webkit-backdrop-filter:blur(26px) saturate(170%);
-    border:1px solid rgba(255,255,255,.14);
-    box-shadow:0 12px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1);
-  }
-  html[data-tabstyle="appstore"] .tabbar .tab-pill{
-    display:block !important;
-    background:rgba(59,130,246,.2);
-    border:1px solid rgba(96,165,250,.45);
-    box-shadow:0 0 18px rgba(59,130,246,.28), inset 0 1px 0 rgba(255,255,255,.22);
-  }
-  html[data-tabstyle="appstore"] .tabbar button{ color:#94a3b8; }
-  html[data-tabstyle="appstore"] .tabbar button.active{ color:#fff; }
-  html[data-tabstyle="appstore"] .tabbar button.active .ic{ color:#60a5fa; filter:drop-shadow(0 0 8px rgba(59,130,246,.6)); }
   *{ box-sizing:border-box; }
   html,body{ position:fixed; inset:0; width:100%; height:100%; margin:0; padding:0; overflow:hidden; overscroll-behavior:none; touch-action:pan-y; -webkit-text-size-adjust:none; text-size-adjust:none; }
   body{
@@ -589,13 +570,6 @@
             <div style="display:flex;align-items:center;gap:8px;flex:1;max-width:190px">
               <input type="range" id="sbGlassRange" min="0" max="90" value="5" style="width:100%;accent-color:var(--acc-bright)">
               <span id="sbGlassVal" style="font-size:12px;color:var(--gray);min-width:34px;text-align:right">5%</span>
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <span style="font-size:14px;font-weight:600">Нижня панель</span>
-            <div style="display:flex;gap:6px">
-              <button type="button" class="btn ghost" id="sbTabStyleClassic" style="width:auto;min-height:0;padding:6px 11px;margin:0;font-size:12px;border-radius:10px">Класична</button>
-              <button type="button" class="btn ghost" id="sbTabStyleAppStore" style="width:auto;min-height:0;padding:6px 11px;margin:0;font-size:12px;border-radius:10px">App Store</button>
             </div>
           </div>
         </div>
@@ -4712,8 +4686,9 @@ if(!S.loaded){ refreshState(); }
   function getNum(k, def){
     try{ var n = parseInt(localStorage.getItem(k), 10); return isFinite(n) ? n : def; }catch(e){ return def; }
   }
+  var _isStandalone = !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
   function applyScale(){
-    var ui = clamp(getNum('sidebot_ui_scale', 100), 50, 300);
+    var ui = clamp(getNum('sidebot_ui_scale', _isStandalone ? 108 : 100), 50, 300);
     var tb = clamp(getNum('sidebot_tab_scale', 100), 50, 300);
     var fs = clamp(getNum('sidebot_font_scale', 100), 50, 300);
     var gl = clamp(getNum('sidebot_glass_op', 5), 0, 90);
@@ -6131,6 +6106,58 @@ if(!S.loaded){ refreshState(); }
     rd.readAsDataURL(f);
   });
   setInterval(_haFillApps, 4000);
+})();
+(function(){
+  var bar = document.querySelector('.tabbar');
+  if(!bar) return;
+  function applySavedY(){
+    try{
+      var y = parseInt(localStorage.getItem('sidebot_bar_bottom'), 10);
+      if(isFinite(y) && y >= 8 && y <= window.innerHeight * 0.72){
+        bar.style.bottom = y + 'px';
+      }
+    }catch(e){}
+  }
+  applySavedY();
+  var holdT = null, dragging = false, startY = 0, startBottom = 14;
+  function curBottom(){
+    var cs = getComputedStyle(bar);
+    var b = parseFloat(cs.bottom);
+    return isFinite(b) ? b : 14;
+  }
+  bar.addEventListener('pointerdown', function(ev){
+    if(ev.button && ev.button !== 0) return;
+    startY = ev.clientY;
+    startBottom = curBottom();
+    clearTimeout(holdT);
+    holdT = setTimeout(function(){
+      dragging = true;
+      bar.style.transition = 'none';
+      bar.style.boxShadow = '0 0 0 2px rgba(96,165,250,.85), 0 18px 42px rgba(0,0,0,.7)';
+      bar.style.transform = (bar.style.transform || '').replace(/\s*scale\([^)]*\)/g,'') + ' scale(1.03)';
+      if(navigator.vibrate) try{ navigator.vibrate(15); }catch(e){}
+    }, 360);
+  }, {passive:true});
+  window.addEventListener('pointermove', function(ev){
+    if(!dragging){
+      if(Math.abs(ev.clientY - startY) > 10) clearTimeout(holdT);
+      return;
+    }
+    var dy = startY - ev.clientY;
+    var nb = Math.max(8, Math.min(Math.round(window.innerHeight * 0.68), Math.round(startBottom + dy)));
+    bar.style.bottom = nb + 'px';
+  }, {passive:true});
+  function endDrag(){
+    clearTimeout(holdT);
+    if(!dragging) return;
+    dragging = false;
+    bar.style.transition = '';
+    bar.style.boxShadow = '';
+    bar.style.transform = (bar.style.transform || '').replace(/\s*scale\([^)]*\)/g,'');
+    try{ localStorage.setItem('sidebot_bar_bottom', String(Math.round(curBottom()))); }catch(e){}
+  }
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
 })();
 </script>
 </body>
