@@ -3396,7 +3396,7 @@ if(el('repoFilterBtn')){
     return out;
   }
   var _storeTabs = {
-    news: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', lbl: function(){ return _l4('Головна','Главная','Start','Home'); } },
+    news: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="13" r="1" fill="currentColor" stroke="none"/></svg>', lbl: function(){ return _l4('Ігри','Игры','Spiele','Games'); } },
     sources: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8"/><path d="M8.5 12.5L12 16l3.5-3.5"/><circle cx="19.5" cy="4.5" r="2.5" fill="#3b82f6" stroke="none"/></svg>', lbl: function(){ return _l4('Оновлення','Обновления','Updates','Updates'); } },
     browse: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', lbl: function(){ return _l4('Огляд','Обзор','Entdecken','Browse'); } },
     apps: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>', lbl: function(){ return _l4('Улюблені','Избранное','Favoriten','Favorites'); } },
@@ -3472,6 +3472,77 @@ if(el('repoFilterBtn')){
     box.innerHTML = hdr + '<div style="border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);overflow:hidden">'+items.map(appRow).join('')+'</div>';
     bindRowBtns(box);
   }
+  var _webGames = [
+    {id:'nfsmw', name:'Need for Speed: Most Wanted', cat:'racing', desc:_l4('Повна карʼєра 2005 + онлайн Рокпорт · тач-керування','Полная карьера 2005 + онлайн Рокпорт · тач-управление','Karriere 2005 + Online · Touch','Full 2005 career + online · touch controls'), url:'https://web.nfsmwo.com/en-us/', color:'#f59e0b'},
+    {id:'gtavc', name:'GTA: Vice City (Web)', cat:'action', desc:_l4('Повний порт reVC (WASM/WebGL2) · тач-керування','Полный порт reVC (WASM/WebGL2) · тач-управление','Vollständiger reVC-Port · Touch','Full reVC WebGL2 port · touch controls'), url:'https://quenq.com/apps/vice-city/', color:'#ec4899'},
+    {id:'gta3', name:'GTA III (Web)', cat:'action', desc:_l4('Ліберті-Сіті прямо в браузері · без файлів · тач','Либерти-Сити прямо в браузере · без файлов · тач','Liberty City im Browser · Touch','Liberty City in browser · touch controls'), url:'https://quenq.com/apps/gta-3/', color:'#6366f1'},
+    {id:'cs16', name:'Counter-Strike 1.6', cat:'shooter', desc:_l4('Публічні сервери 1.6 + екранні кнопки для телефону','Публичные сервера 1.6 + экранные кнопки для телефона','Öffentliche 1.6-Server · Touch','Public 1.6 servers + mobile touch UI'), url:'https://combatskirmish.net/', color:'#ef4444'},
+    {id:'eagler', name:'Minecraft (Eaglercraft)', cat:'classic', desc:_l4('1.12.2 / 1.8.8 у браузері · мультиплеєр і тач','1.12.2 / 1.8.8 в браузере · мультиплеер и тач','1.12.2 / 1.8.8 im Browser · Touch','1.12.2 / 1.8.8 in browser · touch controls'), url:'https://eaglercraft.com/play', color:'#22c55e'},
+    {id:'smash', name:'Smash Karts', cat:'racing', desc:_l4('3D картинг-бої до 8 гравців · працює на iPhone','3D картинг-бои до 8 игроков · работает на iPhone','3D Kart-Battles · läuft auf iPhone','3D multiplayer kart battles · mobile ready'), url:'https://www.smashkarts.io/', color:'#3b82f6'},
+    {id:'krunker', name:'Krunker.io', cat:'shooter', desc:_l4('Швидкий 3D-шутер від першої особи у браузері','Быстрый 3D-шутер от первого лица в браузере','Schneller 3D-FPS im Browser','Fast 3D browser FPS'), url:'https://krunker.io/', color:'#14b8a6'},
+    {id:'doszone', name:'DOS Zone (Doom / Quake / HL)', cat:'classic', desc:_l4('Doom, Quake, Half-Life, Red Alert прямо в Safari','Doom, Quake, Half-Life, Red Alert прямо в Safari','Doom, Quake, Half-Life im Safari','Doom, Quake, Half-Life in Safari'), url:'https://dos.zone/', color:'#a855f7'},
+    {id:'slowroads', name:'Slow Roads', cat:'racing', desc:_l4('Розслаблююча 3D-їзда нескінченними трасами','Расслабляющая 3D-езда по бесконечным трассам','Entspannte 3D-Fahrt','Relaxing procedural 3D driving'), url:'https://slowroads.io/', color:'#0ea5e9'},
+    {id:'hexgl', name:'HexGL', cat:'racing', desc:_l4('Футуристичні 3D-гонки на HTML5 / WebGL','Футуристичные 3D-гонки на HTML5 / WebGL','Futuristisches 3D-Rennen','Futuristic HTML5/WebGL racer'), url:'https://hexgl.bkcore.com/', color:'#06b6d4'}
+  ];
+  var _webGamesCat = 'all';
+  function getCustomGames(){ try{ return JSON.parse(localStorage.getItem('sb_custom_games')||'[]'); }catch(e){ return []; } }
+  function saveCustomGames(arr){ try{ localStorage.setItem('sb_custom_games', JSON.stringify(arr.slice(0,80))); }catch(e){} }
+  function renderWebGames(box){
+    if(!box) box = el('searchResults');
+    if(!box) return;
+    var all = getCustomGames().concat(_webGames);
+    var cats = [
+      ['all', _l4('Всі','Все','Alle','All')],
+      ['racing', _l4('Гонки','Гонки','Rennen','Racing')],
+      ['action', _l4('Екшен / GTA','Экшен / GTA','Action / GTA','Action / GTA')],
+      ['shooter', _l4('Шутери','Шутеры','Shooter','Shooters')],
+      ['classic', _l4('Класика','Классика','Klassiker','Classics')],
+      ['custom', _l4('Мої сайти','Мои сайты','Eigene','Custom')]
+    ];
+    var h = '<div style="margin-bottom:12px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,rgba(59,130,246,.22),rgba(168,85,247,.18));border:1px solid rgba(255,255,255,.12)">'
+      + '<div style="font-size:17px;font-weight:800;margin-bottom:4px">'+_l4('Браузерні ігри для iPhone','Браузерные игры для iPhone','Browserspiele für iPhone','Browser Games for iPhone')+'</div>'
+      + '<div class="meta" style="margin-bottom:10px">'+_l4('Запускаються прямо в Safari без встановлення (.ipa). Можеш також додати посилання на гру чи сайт.','Запускаются прямо в Safari без установки (.ipa). Можешь также добавить ссылку на игру или сайт.','Laufen direkt in Safari ohne Installation.','Play directly in Safari with no .ipa install.')+'</div>'
+      + '<div style="display:flex;gap:6px"><input id="wgAddUrl" type="url" placeholder="https://... ('+_l4('сайт або гра','сайт или игра','Seite oder Spiel','site or game')+')" style="flex:1;min-width:0;font-size:12px;padding:8px 11px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.35);color:#fff">'
+      + '<button type="button" id="wgAddBtn" class="btn" style="margin:0;width:auto;padding:8px 14px;font-size:12px;border-radius:12px">+ '+_l4('Додати','Добавить','Hinzufügen','Add')+'</button></div>'
+      + '</div>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">' + cats.map(function(c){
+      var act = (_webGamesCat === c[0]);
+      return '<button type="button" class="wg-cat-btn" data-cat="'+c[0]+'" style="padding:6px 12px;border-radius:999px;border:1px solid '+(act?'rgba(59,130,246,.85)':'rgba(255,255,255,.14)')+';background:'+(act?'rgba(59,130,246,.28)':'rgba(255,255,255,.06)')+';color:#fff;font-size:12px;font-weight:600;cursor:pointer">'+c[1]+'</button>';
+    }).join('') + '</div>';
+    var items = all.filter(function(g){ return _webGamesCat === 'all' || g.cat === _webGamesCat; });
+    h += '<div style="display:flex;flex-direction:column;gap:8px">' + (items.length ? items.map(function(g){
+      var col = g.color || '#38bdf8';
+      return '<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">'
+        + '<div style="width:42px;height:42px;border-radius:12px;background:'+col+'26;border:1px solid '+col+'66;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:'+col+'"><svg class="sb-svg" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="17.5" cy="13" r="1" fill="currentColor" stroke="none"/></svg></div>'
+        + '<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(g.name)+'</div><div class="meta" style="margin-top:2px">'+esc(g.desc||'')+'</div></div>'
+        + (g.cat==='custom' ? '<button type="button" class="wg-del-btn" data-url="'+esc(g.url)+'" style="background:rgba(239,68,68,.18);border:0;color:#fca5a5;border-radius:999px;padding:6px 9px;font-size:11px;cursor:pointer">✕</button>' : '')
+        + '<a href="'+esc(g.url)+'" target="_blank" rel="noopener" class="btn" style="margin:0;width:auto;padding:7px 14px;font-size:12px;border-radius:999px;text-decoration:none;flex-shrink:0">'+_l4('Грати','Играть','Spielen','Play')+'</a>'
+        + '</div>';
+    }).join('') : '<div class="meta" style="padding:12px">'+_l4('Поки немає доданих сайтів','Пока нет добавленных сайтов','Noch keine eigenen Seiten','No custom sites yet')+'</div>') + '</div>';
+    box.innerHTML = h;
+  }
+  document.addEventListener('click', function(ev){
+    var cb = ev.target && ev.target.closest && ev.target.closest('.wg-cat-btn');
+    if(cb){ _webGamesCat = cb.getAttribute('data-cat') || 'all'; renderWebGames(); }
+    var db = ev.target && ev.target.closest && ev.target.closest('.wg-del-btn');
+    if(db){
+      var u = db.getAttribute('data-url');
+      saveCustomGames(getCustomGames().filter(function(x){ return x.url !== u; }));
+      renderWebGames();
+    }
+    if(ev.target && ev.target.id === 'wgAddBtn'){
+      var inp = document.getElementById('wgAddUrl');
+      var u = (inp && inp.value || '').trim();
+      if(!u) return;
+      if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      var list = getCustomGames();
+      list.unshift({name: u.replace(/^https?:\/\//,'').split('/')[0], url:u, desc:_l4('Власний сайт','Свой сайт','Eigene Seite','Custom site'), cat:'custom', color:'#38bdf8'});
+      saveCustomGames(list);
+      _webGamesCat = 'all';
+      renderWebGames();
+    }
+  });
+
   window.handleStoreTab = function(t){
     window._allowLeaveStore = true;
     if(window._curTab !== 'browse') showTab('browse');
@@ -3480,11 +3551,10 @@ if(el('repoFilterBtn')){
     var box = el('searchResults');
     if(!box) return;
     if(t === 'news'){
-      if(el('q')) el('q').value = '';
-      S.browseCat = ''; S.browseRepo = '';
-      renderBrowse();
-      browseLoaded = false;
-      loadBrowseList(0);
+      var bt = document.getElementById('browseTitle');
+      if(bt) bt.textContent = _l4('Ігри','Игры','Spiele','Games');
+      var hc = document.getElementById('browseHeroWrap'); if(hc) hc.innerHTML = '';
+      renderWebGames(box);
       window.scrollTo({top:0,behavior:'smooth'});
     } else if(t === 'sources'){
       renderStoreUpdates(box);
