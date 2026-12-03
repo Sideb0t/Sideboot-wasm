@@ -427,7 +427,7 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             let target = req["target"].as_str().or_else(|| req["dest"].as_str()).unwrap_or("").to_string();
             let s = state::settings();
             let sign_opts = req.get("sign_opts");
-            let rm_ext = sign_opts.and_then(|o| o["remove_extensions"].as_bool())
+            let rm_ext = sign_opts.and_then(|o| o["remove_extensions"].as_bool().or_else(|| o["rm_extensions"].as_bool()))
                 .or_else(|| s["remove_extensions"].as_bool()).unwrap_or(false);
             let inc_mem = sign_opts.and_then(|o| o["increased_memory"].as_bool())
                 .or_else(|| s["increased_memory"].as_bool()).unwrap_or(false);
@@ -972,6 +972,11 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
             if let Some(v) = req.get("days") { s["auto_days"] = v.clone(); }
             if let Some(v) = req.get("hours") { s["auto_hours"] = v.clone(); }
             if let Some(v) = req.get("mins") { s["auto_mins"] = v.clone(); }
+            if let Some(so) = req.get("sign_opts") {
+                if let Some(v) = so.get("remove_extensions").or_else(|| so.get("rm_extensions")) { s["remove_extensions"] = v.clone(); }
+                if let Some(v) = so.get("increased_memory") { s["increased_memory"] = v.clone(); }
+            }
+            if let Some(v) = req.get("ask") { s["set_ask_signopts"] = v.clone(); }
             if let Some(v) = req.get("remove_extensions") { s["remove_extensions"] = v.clone(); }
             if let Some(v) = req.get("increased_memory") { s["increased_memory"] = v.clone(); }
             let _ = state::save_settings(&s);
@@ -979,10 +984,17 @@ pub async fn handle_action(app: &App, req: &Json) -> Json {
         }
         "sign_opts_get" => {
             let s = state::settings();
+            let rm_ext = s["remove_extensions"].as_bool().unwrap_or(false);
+            let inc_mem = s["increased_memory"].as_bool().unwrap_or(false);
             json!({
                 "ok": true,
-                "remove_extensions": s["remove_extensions"].as_bool().unwrap_or(false),
-                "increased_memory": s["increased_memory"].as_bool().unwrap_or(false)
+                "remove_extensions": rm_ext,
+                "increased_memory": inc_mem,
+                "sign_opts": {
+                    "rm_extensions": rm_ext,
+                    "remove_extensions": rm_ext,
+                    "increased_memory": inc_mem
+                }
             })
         }
         "tool_diag" => {

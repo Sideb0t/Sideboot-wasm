@@ -786,6 +786,7 @@
       <button class="row" id="soFiles"><span><span data-i18n="enableFiles">Enable document browser</span><br><span class="meta" data-i18n="enableFilesMeta">Adds UIFileSharingEnabled + LSSupportsOpeningDocumentsInPlace</span></span><span class="pill" id="soFilesPill">OFF</span></button>
       <button class="row" id="soAsk"><span><span data-i18n="askEvery">Ask before every install</span><br><span class="meta" data-i18n="askEveryMeta">Browse installs open this sheet first</span></span><span class="pill" id="soAskPill">OFF</span></button>
       <button class="row" id="soWeak"><span><span data-i18n="weakDylib">Weak dylib</span><br><span class="meta" data-i18n="weakDylibMeta">Load injected dylibs as weak (optional)</span></span><span class="pill" id="soWeakPill">OFF</span></button>
+      <button class="row" id="soMem"><span><span>🧠 Більше RAM (Increased Memory)</span><br><span class="meta">Додає право increased-memory-limit (для ігор/емуляторів)</span></span><span class="pill" id="soMemPill">OFF</span></button>
     </div>
     <div style="margin:2px 0 12px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
@@ -2299,6 +2300,10 @@ function paintSo(){
   el('soAskPill').className = 'pill' + (soState.ask ? ' on' : '');
   el('soWeakPill').textContent = soState.weak_dylib ? 'ON' : 'OFF';
   el('soWeakPill').className = 'pill' + (soState.weak_dylib ? ' on' : '');
+  if(el('soMemPill')){
+    el('soMemPill').textContent = soState.increased_memory ? 'ON' : 'OFF';
+    el('soMemPill').className = 'pill' + (soState.increased_memory ? ' on' : '');
+  }
   var dl = el('soDylibList');
   if(dl){
     var arr = soState.dylibs_info || [];
@@ -2332,6 +2337,7 @@ function fillSignOpts(so, dylibsInfo){
   soState.rm_extensions = !!so.rm_extensions;
   soState.enable_files = !!so.enable_files;
   soState.weak_dylib = !!so.weak_dylib;
+  soState.increased_memory = !!so.increased_memory;
   soState.dylibs_info = Array.isArray(dylibsInfo) ? dylibsInfo : [];
   soState.ask = (typeof soPreset.ask === 'boolean') ? soPreset.ask : !!S.ask;
   paintSo();
@@ -2370,6 +2376,7 @@ function collectSignOpts(){
   o.rm_extensions = !!soState.rm_extensions;
   o.enable_files = !!soState.enable_files;
   o.weak_dylib = !!soState.weak_dylib;
+  o.increased_memory = !!soState.increased_memory;
   return o;
 }
 function soContinue(){
@@ -2404,6 +2411,7 @@ el('soRmExt').addEventListener('click', function(){ soState.rm_extensions = !soS
 el('soFiles').addEventListener('click', function(){ soState.enable_files = !soState.enable_files; paintSo(); });
 el('soAsk').addEventListener('click', function(){ soState.ask = !soState.ask; paintSo(); });
 el('soWeak').addEventListener('click', function(){ soState.weak_dylib = !soState.weak_dylib; paintSo(); });
+if(el('soMem')) el('soMem').addEventListener('click', function(){ soState.increased_memory = !soState.increased_memory; paintSo(); });
 el('soDylibBtn').addEventListener('click', function(){ el('soDylibFile').value=''; el('soDylibFile').click(); });
 el('soDylibFile').addEventListener('change', function(){
   var files = Array.prototype.slice.call(this.files || []);
@@ -3343,6 +3351,33 @@ if(el('repoFilterBtn')){
 (function(){
   var _classicTabs = null;
   var _updSortDesc = true;
+  var _updOnlyAvail = false;
+  function getInstHist(){
+    try{ return JSON.parse(localStorage.getItem('sb_install_hist') || '[]') || []; }catch(e){ return []; }
+  }
+  function pushInstHist(h){
+    if(!h || !h.bundle) return;
+    var arr = getInstHist().filter(function(x){ return x && x.bundle !== h.bundle; });
+    arr.unshift({bundle:h.bundle, name:h.name||h.bundle, version:h.version||'', icon:h.icon||'', source:h.source||'', ts:Date.now()});
+    try{ localStorage.setItem('sb_install_hist', JSON.stringify(arr.slice(0, 15))); }catch(e){}
+  }
+  window._pushInstHist = pushInstHist;
+  function getAvailUpdates(){
+    var instMap = {};
+    (S.apps || []).forEach(function(a){ if(a && a.bundle) instMap[String(a.bundle).toLowerCase()] = a; });
+    var favs = getFavApps();
+    var all = (browseItems || []).concat(S.recent_updates || []);
+    var seen = {}, out = [];
+    all.forEach(function(it){
+      if(!it || !it.bundle || seen[it.bundle]) return;
+      var hb = String(it.bundle).toLowerCase();
+      var inst = instMap[hb] || Object.keys(instMap).map(function(k){ return (k.indexOf(hb+'.')===0)?instMap[k]:null; }).filter(Boolean)[0];
+      var fav = favs[it.bundle];
+      var hasUpd = (inst && it.version && inst.version && inst.version !== it.version) || (fav && it.version && fav.version && fav.version !== it.version);
+      if(hasUpd){ seen[it.bundle] = 1; out.push(it); }
+    });
+    return out;
+  }
   var _storeTabs = {
     news: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>', lbl: function(){ return _l4('Головна','Главная','Start','Home'); } },
     sources: { ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8"/><path d="M8.5 12.5L12 16l3.5-3.5"/><circle cx="19.5" cy="4.5" r="2.5" fill="#3b82f6" stroke="none"/></svg>', lbl: function(){ return _l4('Оновлення','Обновления','Updates','Updates'); } },
@@ -3367,15 +3402,19 @@ if(el('repoFilterBtn')){
     if(typeof window._sbSyncPill === 'function') window._sbSyncPill();
   }
   function renderStoreUpdates(box){
-    var pool = (S.recent_updates && S.recent_updates.length) ? S.recent_updates.slice() : browseItems.slice();
+    var avail = getAvailUpdates();
+    var pool = _updOnlyAvail ? avail.slice() : ((S.recent_updates && S.recent_updates.length) ? S.recent_updates.slice() : browseItems.slice());
     pool.sort(function(a,b){
       var da = String(a.date||''), db = String(b.date||'');
       return _updSortDesc ? db.localeCompare(da) : da.localeCompare(db);
     });
-    var bar = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">'
-      + '<div style="font-size:19px;font-weight:800;color:#fff">'+esc(_l4('Оновлення додатків','Обновления приложений','App-Updates','App Updates'))+'</div>'
-      + '<button type="button" id="updSortToggleBtn" style="padding:5px 11px;border-radius:999px;background:rgba(59,130,246,.2);border:1px solid rgba(96,165,250,.45);color:#93c5fd;font-size:11px;font-weight:700;cursor:pointer">'+esc(_updSortDesc ? _l4('↓ Новіші спочатку','↓ Сначала новые','↓ Neueste zuerst','↓ Newest first') : _l4('↑ Давніші спочатку','↑ Сначала старые','↑ Älteste zuerst','↑ Oldest first'))+'</button>'
-      + '</div>';
+    var bar = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">'
+      + '<div style="display:flex;align-items:center;gap:8px"><div style="font-size:19px;font-weight:800;color:#fff">'+esc(_l4('Оновлення додатків','Обновления приложений','App-Updates','App Updates'))+'</div>'
+      + (avail.length ? '<span style="padding:2px 8px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:800">'+avail.length+'</span>' : '') + '</div>'
+      + '<div style="display:flex;align-items:center;gap:6px">'
+      + '<button type="button" id="updOnlyAvailBtn" style="padding:5px 10px;border-radius:999px;background:'+(_updOnlyAvail?'#2563eb':'rgba(255,255,255,.08)')+';border:1px solid '+(_updOnlyAvail?'#60a5fa':'rgba(255,255,255,.16)')+';color:#fff;font-size:11px;font-weight:700;cursor:pointer">'+esc(_l4('Тільки з оновленнями','Только с обновлениями','Nur Updates','Updates Only'))+'</button>'
+      + '<button type="button" id="updSortToggleBtn" style="padding:5px 11px;border-radius:999px;background:rgba(59,130,246,.2);border:1px solid rgba(96,165,250,.45);color:#93c5fd;font-size:11px;font-weight:700;cursor:pointer">'+esc(_updSortDesc ? _l4('↓ Новіші','↓ Новые','↓ Neu','↓ Newest') : _l4('↑ Давніші','↑ Старые','↑ Alt','↑ Oldest'))+'</button>'
+      + '</div></div>';
     if(!pool.length){
       box.innerHTML = bar + '<div class="resrow"><b>'+esc(_l4('Оновлень поки немає','Обновлений пока нет','Noch keine Updates','No updates yet'))+'</b></div>';
     } else {
@@ -3389,6 +3428,8 @@ if(el('repoFilterBtn')){
     }
     var sb = el('updSortToggleBtn');
     if(sb) sb.addEventListener('click', function(){ _updSortDesc = !_updSortDesc; renderStoreUpdates(box); });
+    var ob = el('updOnlyAvailBtn');
+    if(ob) ob.addEventListener('click', function(){ _updOnlyAvail = !_updOnlyAvail; renderStoreUpdates(box); });
   }
   function renderStoreFavorites(box){
     var favs = getFavApps();
@@ -4192,6 +4233,7 @@ function renderSettings(){
     + (S.cell ? '<div class="row" style="gap:8px;cursor:default"><button class="btn" id="btnCellOff" style="flex:1;padding:10px;font-size:13px">TurnOffData</button><button class="btn" id="btnCellNotify" style="flex:1;padding:10px;font-size:13px">'+esc(T('cellNotifyBtn'))+'</button></div>' : '')
     + '<div class="row" style="gap:8px;cursor:default"><button class="btn" id="btnVpnOn" style="flex:1;padding:10px;font-size:13px">LocalDevVPN ON</button><button class="btn ghost" id="btnVpnOff" style="flex:1;padding:10px;font-size:13px">LocalDevVPN OFF</button></div>'
     + '<button class="row" id="btnBgAudio"><span style="display:inline-flex;align-items:center;gap:10px"><svg class="sb-svg" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span>'+({uk:'Тримати фон (Clawsy / Браузер)',ru:'Держать фон (Clawsy / Браузер)',de:'Hintergrund halten (Clawsy / Browser)',en:'Keep Background (Clawsy / Browser)'}[LANG]||'Keep Background (Clawsy / Browser)')+'<br><span class="meta">'+({uk:'Тихе аудіо у вбудованому браузері, щоб iOS не присипляв процес',ru:'Тихое аудио во встроенном браузере, чтобы iOS не усыплял процесс',de:'Leises Audio im Browser, damit iOS den Prozess nicht pausiert',en:'Silent browser audio so iOS keeps the process alive'}[LANG]||'')+'</span></span></span><span class="pill '+(window._bgAudioPlaying?'on':'')+'" id="bgAudioPill">'+(window._bgAudioPlaying?'ON':'OFF')+'</span></button>'
+    + '<button class="row" id="btnPipBg"><span style="display:inline-flex;align-items:center;gap:10px"><svg class="sb-svg" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="8" height="6" rx="1"/></svg><span>'+_l4('📺 PiP у фоні (LiveContainer / Паринг)','📺 PiP в фоне (LiveContainer / Паринг)','📺 PiP im Hintergrund','📺 Background PiP')+'<br><span class="meta">'+_l4('Маленьке віконце поверх програм, щоб iOS не зупиняв сервер','Маленькое окно поверх приложений, чтобы iOS не останавливал сервер','Kleines Fenster über Apps hält den Server aktiv','Floating PiP window keeps server alive behind other apps')+'</span></span></span><span class="pill '+(localStorage.getItem('sb_pip_bg')!=='0'?'on':'')+'" id="pipBgPill">'+(localStorage.getItem('sb_pip_bg')!=='0'?'ON':'OFF')+'</span></button>'
     + '<div class="row" style="flex-direction:column;align-items:stretch;gap:8px;cursor:default"><span>🔔 ntfy.sh Push (Clawsy)<br><span class="meta">'+({uk:'Підпишись на цей топік у додатку ntfy на iPhone — сповіщення прийдуть туди, якщо немає apple-notification',ru:'Подпишись на этот топик в приложении ntfy на iPhone — уведомления придут туда, если нет apple-notification',de:'Abonniere dieses Topic in der ntfy-App auf dem iPhone für Push ohne apple-notification',en:'Subscribe to this topic in the ntfy iOS app for pushes when apple-notification is absent'}[LANG]||'')+'</span></span><div style="display:flex;gap:6px"><input id="ntfyIn" class="inp" style="flex:1;margin:0;padding:8px 10px;font-size:13px" placeholder="sidebot-mytopic" value="'+esc(S.ntfy_topic||'')+'"><button class="btn" id="ntfySaveBtn" style="padding:8px 12px;font-size:12px">OK</button><button class="btn ghost" id="ntfyTestBtn" style="padding:8px 10px;font-size:12px">Test</button></div></div>'
     + '<div class="row" style="gap:8px;cursor:default"><button class="btn" id="btnPairWifi" style="flex:1;padding:10px;font-size:13px">Pairing</button>'
     + '<button class="btn ghost" id="btnPairImport" style="flex:1;padding:10px;font-size:13px">Import .plist</button></div>'
@@ -5859,6 +5901,65 @@ if(!S.loaded){ refreshState(); }
       }, {passive:true});
     }
   }catch(e){}
+})();
+(function(){
+  var _pipCv = null, _pipVid = null, _pipTm = null, _pipTitle = 'SideBot', _pipSub = 'Background active';
+  function _drawPip(){
+    if(!_pipCv) return;
+    var c = _pipCv.getContext('2d');
+    c.fillStyle = '#0b1220'; c.fillRect(0, 0, 360, 180);
+    c.strokeStyle = '#38bdf8'; c.lineWidth = 3; c.strokeRect(6, 6, 348, 168);
+    c.fillStyle = '#38bdf8'; c.font = 'bold 20px -apple-system, sans-serif';
+    c.fillText(_pipTitle, 22, 52);
+    c.fillStyle = '#e2e8f0'; c.font = '18px -apple-system, sans-serif';
+    c.fillText(_pipSub, 22, 98);
+    c.fillStyle = '#64748b'; c.font = '13px ui-monospace, monospace';
+    c.fillText(new Date().toLocaleTimeString(), 22, 146);
+  }
+  window.startSidebotPip = function(title, sub){
+    try{ if(localStorage.getItem('sb_pip_bg')==='0') return; }catch(e){}
+    _pipTitle = String(title || 'SideBot');
+    _pipSub = String(sub || 'Running in background...');
+    try{
+      if(!_pipCv){
+        _pipCv = document.createElement('canvas'); _pipCv.width = 360; _pipCv.height = 180;
+        _pipVid = document.createElement('video');
+        _pipVid.muted = true; _pipVid.playsInline = true; _pipVid.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';
+        document.body.appendChild(_pipVid);
+        _drawPip();
+        if(_pipCv.captureStream){
+          _pipVid.srcObject = _pipCv.captureStream(2);
+          _pipVid.play().then(function(){
+            if(_pipVid.requestPictureInPicture) _pipVid.requestPictureInPicture().catch(function(){});
+            else if(_pipVid.webkitSetPresentationMode) _pipVid.webkitSetPresentationMode('picture-in-picture');
+          }).catch(function(){});
+        }
+      }
+      _drawPip();
+      if(_pipTm) clearInterval(_pipTm);
+      _pipTm = setInterval(_drawPip, 1000);
+    }catch(e){}
+  };
+  window.stopSidebotPip = function(){
+    if(_pipTm){ clearInterval(_pipTm); _pipTm = null; }
+    try{ if(document.pictureInPictureElement) document.exitPictureInPicture().catch(function(){}); }catch(e){}
+  };
+  document.addEventListener('click', function(ev){
+    var b = ev.target && ev.target.closest && ev.target.closest('#btnPipBg');
+    if(b){
+      var on = (localStorage.getItem('sb_pip_bg') === '0');
+      localStorage.setItem('sb_pip_bg', on ? '1' : '0');
+      var p = document.getElementById('pipBgPill');
+      if(p){ p.textContent = on ? 'ON' : 'OFF'; p.className = 'pill' + (on ? ' on' : ''); }
+      if(on) window.startSidebotPip('SideBot PiP', 'Background test active');
+      else window.stopSidebotPip();
+    }
+    var rb = ev.target && ev.target.closest && ev.target.closest('.rowbtn[data-b]');
+    if(rb && window._pushInstHist){
+      var cat = window._appCatalogMap && window._appCatalogMap[rb.getAttribute('data-b')];
+      if(cat) window._pushInstHist(cat);
+    }
+  });
 })();
 </script>
 </body>
