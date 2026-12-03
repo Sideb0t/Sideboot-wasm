@@ -666,6 +666,23 @@
           <pre id="tlDiagOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(56,189,248,.24);border-radius:10px;padding:10px;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin:8px 0 0"></pre>
         </div>
         <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
+          <div style="font-weight:700;font-size:13px">📂 Файли додатків (HouseArrest)</div>
+          <div class="meta" style="margin:3px 0 7px">Доступ до папки Documents встановлених сайдлоад-додатків.</div>
+          <div style="display:flex;gap:6px;margin-bottom:6px">
+            <select id="haAppSel" style="flex:1;min-width:0;padding:8px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:12px"></select>
+            <button class="btn" id="haOpenBtn" style="margin:0;width:auto;padding:8px 14px">Відкрити</button>
+          </div>
+          <div id="haPathBar" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-size:11px;color:#7dd3fc">
+            <span id="haPathTxt" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">/Documents</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn ghost" id="haUpBtn" style="margin:0;width:auto;padding:4px 8px;font-size:11px">⬆ Назад</button>
+              <button class="btn ghost" id="haUploadBtn" style="margin:0;width:auto;padding:4px 8px;font-size:11px">➕ Залити</button>
+              <input id="haUploadFile" type="file" class="hidden">
+            </div>
+          </div>
+          <div id="haList" style="display:flex;flex-direction:column;gap:4px"></div>
+        </div>
+        <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
           <div style="font-weight:700;font-size:13px" data-i18n="toolLocTitle">📍 Підміна GPS</div>
           <div class="meta" style="margin:3px 0 7px" data-i18n="toolLocDesc">Тимчасово задає будь-які координати на iPhone (для карт, ігор) до скидання.</div>
           <div style="display:flex;gap:6px;margin-bottom:6px">
@@ -5960,6 +5977,86 @@ if(!S.loaded){ refreshState(); }
       if(cat) window._pushInstHist(cat);
     }
   });
+  var _haPath = '/Documents', _haBundle = '';
+  function _haFillApps(){
+    var sel = document.getElementById('haAppSel');
+    if(!sel) return;
+    var apps = (typeof S !== 'undefined' && S.apps) ? S.apps : [];
+    var cur = sel.value;
+    sel.innerHTML = apps.length
+      ? apps.map(function(a){ return '<option value="'+esc(a.bundle)+'">'+esc((a.name||a.bundle)+' ('+a.bundle+')')+'</option>'; }).join('')
+      : '<option value="">Немає активних додатків</option>';
+    if(cur) sel.value = cur;
+  }
+  function _haLoad(path){
+    var sel = document.getElementById('haAppSel'), lst = document.getElementById('haList');
+    _haBundle = sel ? sel.value : '';
+    if(!_haBundle){ toast('Оберіть додаток', true); return; }
+    _haPath = path || '/Documents';
+    var pb = document.getElementById('haPathBar'), pt = document.getElementById('haPathTxt');
+    if(pb) pb.classList.remove('hidden');
+    if(pt) pt.textContent = _haPath;
+    if(lst) lst.innerHTML = '<div class="meta">⏳ Завантаження...</div>';
+    apiCmd({action:'ha_list', bundle:_haBundle, path:_haPath}, 25000).then(function(r){
+      if(!r || !r.ok){ if(lst) lst.innerHTML = '<div class="meta">'+esc((r&&r.text)||'❌ Помилка')+'</div>'; return; }
+      var ents = r.entries || [];
+      if(!ents.length){ if(lst) lst.innerHTML = '<div class="meta">Папка порожня</div>'; return; }
+      lst.innerHTML = ents.map(function(e){
+        var ic = e.is_dir ? '📁' : '📄';
+        var sz = e.is_dir ? '' : (' · ' + (e.size > 1024 ? Math.round(e.size/1024)+' KB' : e.size+' B'));
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04);font-size:12px">'
+          + '<span class="ha-item" data-dir="'+(e.is_dir?1:0)+'" data-p="'+esc(e.path)+'" data-n="'+esc(e.name)+'" style="cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">'+ic+' '+esc(e.name)+'<span class="meta">'+sz+'</span></span>'
+          + '<button type="button" class="ha-del" data-p="'+esc(e.path)+'" style="background:rgba(239,68,68,.18);border:0;color:#fca5a5;border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer">✕</button>'
+          + '</div>';
+      }).join('');
+    });
+  }
+  document.addEventListener('click', function(ev){
+    if(ev.target && ev.target.id === 'haOpenBtn') _haLoad('/Documents');
+    if(ev.target && ev.target.id === 'haUpBtn'){
+      var parts = _haPath.split('/').filter(Boolean);
+      if(parts.length > 1){ parts.pop(); _haLoad('/' + parts.join('/')); } else _haLoad('/Documents');
+    }
+    if(ev.target && ev.target.id === 'haUploadBtn'){ var fi = document.getElementById('haUploadFile'); if(fi){ fi.value=''; fi.click(); } }
+    var it = ev.target && ev.target.closest && ev.target.closest('.ha-item');
+    if(it){
+      var p = it.getAttribute('data-p'), nm = it.getAttribute('data-n');
+      if(it.getAttribute('data-dir') === '1'){ _haLoad(p); }
+      else {
+        toast('⏳ Скачую ' + nm + '...');
+        apiCmd({action:'ha_read', bundle:_haBundle, path:p}, 35000).then(function(r){
+          if(!r || !r.ok || !r.b64){ toast((r&&r.text)||'❌ Помилка', true); return; }
+          var a = document.createElement('a');
+          a.href = 'data:application/octet-stream;base64,' + r.b64;
+          a.download = nm; a.click();
+        });
+      }
+    }
+    var dl = ev.target && ev.target.closest && ev.target.closest('.ha-del');
+    if(dl){
+      var dp = dl.getAttribute('data-p');
+      apiCmd({action:'ha_delete', bundle:_haBundle, path:dp}, 20000).then(function(r){
+        toast((r&&r.text)||'OK', !(r&&r.ok));
+        if(r&&r.ok) _haLoad(_haPath);
+      });
+    }
+  });
+  var _huf = document.getElementById('haUploadFile');
+  if(_huf) _huf.addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if(!f || !_haBundle) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      var b64 = String(rd.result || '').split(',')[1] || '';
+      var dst = (_haPath === '/' ? '' : _haPath) + '/' + f.name;
+      apiCmd({action:'ha_write', bundle:_haBundle, path:dst, b64:b64}, 35000).then(function(r){
+        toast((r&&r.text)||'OK', !(r&&r.ok));
+        if(r&&r.ok) _haLoad(_haPath);
+      });
+    };
+    rd.readAsDataURL(f);
+  });
+  setInterval(_haFillApps, 4000);
 })();
 </script>
 </body>
