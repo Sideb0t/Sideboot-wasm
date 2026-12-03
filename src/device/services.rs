@@ -98,10 +98,8 @@ pub async fn developer_mode(session: &Session) -> Result<Option<bool>, String> {
 const AFC_MAGIC: &[u8; 8] = b"CFA6LPAA";
 const OP_STATUS: u64 = 0x01;
 const OP_DATA: u64 = 0x02;
-const OP_READ_DIR: u64 = 0x03;
 const OP_REMOVE: u64 = 0x08;
 const OP_MKDIR: u64 = 0x09;
-const OP_FILE_INFO: u64 = 0x0A;
 const OP_OPEN: u64 = 0x0D;
 const OP_OPEN_RESULT: u64 = 0x0E;
 const OP_READ: u64 = 0x0F;
@@ -162,29 +160,6 @@ impl Afc {
         let mut v = p.as_bytes().to_vec();
         v.push(0);
         v
-    }
-
-    pub async fn read_dir(&mut self, path: &str) -> Result<Vec<String>, String> {
-        let body = self.op(OP_READ_DIR, &Self::path(path), &[]).await?;
-        Ok(body.split(|&b| b == 0)
-            .filter_map(|s| std::str::from_utf8(s).ok())
-            .filter(|s| !s.is_empty() && *s != "." && *s != "..")
-            .map(|s| s.to_string())
-            .collect())
-    }
-
-    pub async fn file_info(&mut self, path: &str) -> Result<std::collections::BTreeMap<String, String>, String> {
-        let body = self.op(OP_FILE_INFO, &Self::path(path), &[]).await?;
-        let parts: Vec<&str> = body.split(|&b| b == 0)
-            .filter_map(|s| std::str::from_utf8(s).ok())
-            .collect();
-        let mut map = std::collections::BTreeMap::new();
-        for pair in parts.chunks_exact(2) {
-            if !pair[0].is_empty() {
-                map.insert(pair[0].to_string(), pair[1].to_string());
-            }
-        }
-        Ok(map)
     }
 
     pub async fn mkdir(&mut self, path: &str) -> Result<(), String> {
