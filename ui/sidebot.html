@@ -3447,6 +3447,13 @@ if(el('repoFilterBtn')){
     bindRowBtns(box);
   }
   var _webGames = [
+    {id:'undroid', name:'Undroid (Android 13)', cat:'os', desc:_l4('Справжній Android 13 (LineageOS 20) у WebAssembly · встановлює .apk прямо в Safari','Настоящий Android 13 (LineageOS 20) в WebAssembly · ставит .apk прямо в Safari','Echtes Android 13 im WebAssembly · .apk im Safari','Real Android 13 in WebAssembly · installs .apk in Safari'), url:'https://undroid.dev/', color:'#22c55e'},
+    {id:'twoyi', name:'Twoyi (Android 13 + Root)', cat:'os', desc:_l4('Android 13 AOSP у браузері (і нативний .ipa для iPhone з KernelSU Root на twoyi.app)','Android 13 AOSP в браузере (и нативный .ipa для iPhone с KernelSU Root на twoyi.app)','Android 13 AOSP im Browser (+ KernelSU Root iOS-App)','Android 13 AOSP in browser (+ KernelSU Root iOS app)'), url:'https://run.twoyi.app/', color:'#10b981'},
+    {id:'apponfly', name:'Windows 11 VPS (AppOnFly)', cat:'os', desc:_l4('Справжня хмарна Windows 11 у браузері · безкоштовні 50-хв сесії (Edge, PowerShell, .exe)','Настоящая облачная Windows 11 в браузере · бесплатные 50-мин сессии','Echte Cloud-Windows 11 im Browser · 50 Min gratis','Real cloud Windows 11 in browser · 50-min free sessions'), url:'https://www.apponfly.com/en/windows-11-online-emulator', color:'#0ea5e9'},
+    {id:'win11react', name:'Windows 11 (Web UI)', cat:'os', desc:_l4('Миттєвий веб-симулятор робочого столу Windows 11 у Safari','Мгновенный веб-симулятор рабочего стола Windows 11 в Safari','Sofortiger Windows-11-Web-Desktop','Instant Windows 11 desktop simulator in Safari'), url:'https://win11.blueedge.me/', color:'#38bdf8'},
+    {id:'webvm', name:'WebVM (Linux + Root)', cat:'os', desc:_l4('Повна Debian x86 VM у браузері з Root-правами, компіляторами й Tailscale','Полная Debian x86 VM в браузере с Root-правами и Tailscale','Volle Debian-x86-VM im Browser mit Root & Tailscale','Full Debian x86 VM in browser with Root & Tailscale'), url:'https://webvm.io/', color:'#f59e0b'},
+    {id:'webvm_gui', name:'WebVM Alpine (Xorg + Root)', cat:'os', desc:_l4('Графічний Linux (i3wm) у браузері з Root-доступом','Графический Linux (i3wm) в браузере с Root-доступом','Grafisches Linux (i3wm) im Browser mit Root','Graphical Linux (i3wm) in browser with Root'), url:'https://webvm.io/alpine.html', color:'#eab308'},
+    {id:'v86', name:'Virtual x86 (Win98 / ReactOS / Linux)', cat:'os', desc:_l4('Реальний x86-емулятор у браузері · Windows 98, ReactOS, Arch Linux (Root)','Реальный x86-эмулятор в браузере · Windows 98, ReactOS, Arch Linux (Root)','Echter x86-Emulator · Win98, ReactOS, Linux (Root)','Real x86 emulator · Win98, ReactOS, Linux (Root)'), url:'https://copy.sh/v86/', color:'#64748b'},
     {id:'gtav', name:'GTA V / GTA IV (Web)', cat:'action', desc:_l4('WASM-порт FivePlay (~1.2 ГБ кешу) · для iPhone важкуватий, краще ПК/WebGPU','WASM-порт FivePlay (~1.2 ГБ кеша) · для iPhone тяжеловато, лучше ПК/WebGPU','FivePlay WASM-Port · eher für PC/WebGPU','FivePlay WASM port · heavy on iPhone, best on PC'), url:'https://www.fiveplay.lol/', color:'#10b981'},
     {id:'nfsmw', name:'Need for Speed: Most Wanted', cat:'racing', desc:_l4('Повна карʼєра 2005 + онлайн Рокпорт · тач-керування','Полная карьера 2005 + онлайн Рокпорт · тач-управление','Karriere 2005 + Online · Touch','Full 2005 career + online · touch controls'), url:'https://web.nfsmwo.com/en-us/', color:'#f59e0b'},
     {id:'gtavc', name:'GTA: Vice City (Web)', cat:'action', desc:_l4('Повний порт reVC (WASM/WebGL2) · тач-керування','Полный порт reVC (WASM/WebGL2) · тач-управление','Vollständiger reVC-Port · Touch','Full reVC WebGL2 port · touch controls'), url:'https://quenq.com/apps/vice-city/', color:'#ec4899'},
@@ -3476,6 +3483,7 @@ if(el('repoFilterBtn')){
     var all = getCustomGames().concat(_webGames);
     var cats = [
       ['all', _l4('Всі','Все','Alle','All')],
+      ['os', _l4('ОС / Root','ОС / Root','OS / Root','OS / Root')],
       ['racing', _l4('Гонки','Гонки','Rennen','Racing')],
       ['action', _l4('Екшен / GTA','Экшен / GTA','Action / GTA','Action / GTA')],
       ['shooter', _l4('Шутери','Шутеры','Shooter','Shooters')],
