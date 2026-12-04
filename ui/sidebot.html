@@ -596,7 +596,7 @@
         </div>
         <div style="display:flex;gap:8px;margin-bottom:8px">
           <a class="btn ghost" href="/sidebot-keepalive.shortcut" download="Sidebot+keepalive.shortcut" style="flex:1;text-align:center;text-decoration:none;font-size:12px;padding:10px 6px;margin:0">Shortcut Keepalive</a>
-          <a class="btn ghost" href="/sidebot-keepalive.mobileconfig" style="flex:1;text-align:center;text-decoration:none;font-size:12px;padding:10px 6px;margin:0">Keepalive іконка</a>
+          <a class="btn ghost" href="/sidebot-keepalive.mobileconfig" style="flex:1;text-align:center;text-decoration:none;font-size:12px;padding:10px 6px;margin:0" data-i18n="kaIconBtn">Keepalive іконка</a>
         </div>
         <details style="font-size:12px;color:var(--gray);line-height:1.45">
           <summary data-i18n="kaGuideTitle" style="cursor:pointer;color:var(--muted);font-weight:600">Інструкція AI Keepalive для Open Minis</summary>
@@ -640,17 +640,17 @@
           <pre id="tlDiagOut" class="hidden" style="background:rgba(0,0,0,.45);border:1px solid rgba(56,189,248,.24);border-radius:10px;padding:10px;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin:8px 0 0"></pre>
         </div>
         <div style="border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:10px">
-          <div style="font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px"><svg class="sb-svg" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>Файли додатків (HouseArrest)</span></div>
-          <div class="meta" style="margin:3px 0 7px">Доступ до папки Documents встановлених сайдлоад-додатків.</div>
+          <div style="font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px"><svg class="sb-svg" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span data-i18n="haTitle">Файли додатків (HouseArrest)</span></div>
+          <div class="meta" style="margin:3px 0 7px" data-i18n="haDesc">Доступ до папки Documents встановлених сайдлоад-додатків.</div>
           <div style="display:flex;gap:6px;margin-bottom:6px">
             <select id="haAppSel" style="flex:1;min-width:0;padding:8px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:12px"></select>
-            <button class="btn" id="haOpenBtn" style="margin:0;width:auto;padding:8px 14px">Відкрити</button>
+            <button class="btn" id="haOpenBtn" style="margin:0;width:auto;padding:8px 14px" data-i18n="haOpenBtn">Відкрити</button>
           </div>
           <div id="haPathBar" class="hidden" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-size:11px;color:#7dd3fc">
             <span id="haPathTxt" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">/Documents</span>
             <div style="display:flex;gap:6px">
-              <button class="btn ghost" id="haUpBtn" style="margin:0;width:auto;padding:4px 8px;font-size:11px">⬆ Назад</button>
-              <button class="btn ghost" id="haUploadBtn" style="margin:0;width:auto;padding:4px 8px;font-size:11px">➕ Залити</button>
+              <button class="btn ghost" id="haUpBtn" style="margin:0;width:auto;padding:4px 8px;font-size:11px" data-i18n="haUpBtn">⬆ Назад</button>
+              <button class="btn ghost" id="haUploadBtn" style="margin:0;width:auto;padding:4px 8px;font-size:11px" data-i18n="haUploadBtn">➕ Залити</button>
               <input id="haUploadFile" type="file" class="hidden">
             </div>
           </div>
@@ -664,7 +664,7 @@
             <input id="tlLon" type="text" placeholder="12.3731" value="12.3731" style="flex:1;min-width:0">
           </div>
           <div style="display:flex;gap:6px;margin-bottom:6px">
-            <input id="tlMapQ" type="text" placeholder="Пошук міста або адреси..." style="flex:1;min-width:0">
+            <input id="tlMapQ" type="text" placeholder="Пошук міста або адреси..." data-i18n-ph="tlMapQPh" style="flex:1;min-width:0">
             <button class="btn ghost" id="tlMapFindBtn" style="margin:0;width:auto;padding:8px 12px">🔍</button>
           </div>
           <div id="tlMapBox" style="height:220px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12);margin-bottom:8px;background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--gray)">🗺️ Завантаження карти...</div>
